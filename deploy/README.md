@@ -10,8 +10,8 @@ what the project does and the results for all four models. `site/demo/` is the
 browser demo.
 
 `.github/workflows/pages.yml` publishes the `site/` folder on every push to main
-that touches it. Because the account's user-level Pages site carries a custom
-domain, it is served at https://www.algorithmicbit.tech/NNDL/. Only `site/` is
+that touches it. The repository has its own custom domain, so it is served at
+https://nndl.nyxenn.xyz/. Only `site/` is
 published, so the README and docs are not exposed. To take it down: Settings ->
 Pages -> Source: None.
 
