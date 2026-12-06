@@ -14,8 +14,8 @@ annotated by lawyers at The Atticus Project.
 **Labels:** Cap on Liability · Non-Compete · License Grant · Audit Rights ·
 Termination for Convenience · Insurance
 
-**Results page:** [algorithmicbit.tech/NNDL](https://www.algorithmicbit.tech/NNDL/) ·
-**Try the demo:** [algorithmicbit.tech/NNDL/demo](https://www.algorithmicbit.tech/NNDL/demo/)
+**Results page:** [nndl.nyxenn.xyz](https://nndl.nyxenn.xyz/) ·
+**Try the demo:** [nndl.nyxenn.xyz/demo](https://nndl.nyxenn.xyz/demo/)
 (runs in your browser)
 
 ```bash
@@ -210,7 +210,7 @@ all-negative model which accuracy would rate above 95%.
 ## Deployment
 
 The results page (`site/index.html`) and the demo (`site/demo/`) are published by
-GitHub Pages at [algorithmicbit.tech/NNDL](https://www.algorithmicbit.tech/NNDL/).
+GitHub Pages at [nndl.nyxenn.xyz](https://nndl.nyxenn.xyz/).
 The demo runs the CNN in the visitor's browser, so there is no server to keep
 running. To publish a new CNN run to it:
 

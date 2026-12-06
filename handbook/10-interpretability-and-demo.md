@@ -78,7 +78,7 @@ model's verdicts. That is now fixed, and it is the reason for the tests.
 
 ## The demo
 
-**Live at [algorithmicbit.tech/NNDL/demo](https://www.algorithmicbit.tech/NNDL/demo/).**
+**Live at [nndl.nyxenn.xyz/demo](https://nndl.nyxenn.xyz/demo/).**
 Paste a contract, get the six labels scored, the flagged windows quoted with
 their scores, and the phrases that triggered the selected label.
 

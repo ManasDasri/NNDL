@@ -195,7 +195,7 @@ def render_card(summary: dict, run_dir: Path, repo_id: str | None) -> str:
             "print(prediction.predicted, prediction.document_scores)",
             "```",
             "",
-            "Or try it in the browser, no install: https://www.algorithmicbit.tech/NNDL/demo/",
+            "Or try it in the browser, no install: https://nndl.nyxenn.xyz/demo/",
         ]
     else:
         lines += [

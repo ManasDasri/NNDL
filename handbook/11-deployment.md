@@ -6,8 +6,8 @@
 
 | What | Where | Live |
 |---|---|---|
-| Results page | GitHub Pages, from `site/` | [algorithmicbit.tech/NNDL](https://www.algorithmicbit.tech/NNDL/) |
-| Live demo | In the browser, from `site/demo/` | [algorithmicbit.tech/NNDL/demo](https://www.algorithmicbit.tech/NNDL/demo/) |
+| Results page | GitHub Pages, from `site/` | [nndl.nyxenn.xyz](https://nndl.nyxenn.xyz/) |
+| Live demo | In the browser, from `site/demo/` | [nndl.nyxenn.xyz/demo](https://nndl.nyxenn.xyz/demo/) |
 | Results page, mirror | Hugging Face static Space | [clause-risk-review](https://kenx049-clause-risk-review.static.hf.space) |
 | Trained model | Hugging Face Hub | [cuad-clause-risk-cnn](https://huggingface.co/KenX049/cuad-clause-risk-cnn) |
 
@@ -66,12 +66,13 @@ that would fail.
 A custom domain attached to a **user-level** GitHub Pages site makes every
 project repository's Pages site a subpath of that domain. Enabling Pages here
 from the repository root published the whole README under the personal domain
-at `algorithmicbit.tech/NNDL/`, which was not wanted, so it was switched off and
+at the domain's `/NNDL/` path, which was not wanted, so it was switched off and
 the results page went to a static Hugging Face Space.
 
 It was later turned back on deliberately, once the project was wanted on that
 domain, with one difference: `.github/workflows/pages.yml` publishes only the
 `site/` folder, so the results page and demo are public and nothing else is.
+Since December 2026 it has its own subdomain, nndl.nyxenn.xyz.
 To take it down: Settings → Pages → Source: None.
 
 ---
