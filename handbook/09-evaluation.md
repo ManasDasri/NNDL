@@ -27,26 +27,27 @@ below.
 A sigmoid gives 0.73; you need a cutoff. We tune one **per label**, choosing
 whichever value maximises F1.
 
-Ours, from the trained CNN:
+Ours, from the demo's CNN:
 
 | Label | Threshold |
 |---|---:|
-| Termination for Convenience | 0.22 |
-| Non-Compete | 0.28 |
-| License Grant | 0.32 |
-| Audit Rights | 0.39 |
-| Cap on Liability | 0.78 |
-| Insurance | 0.83 |
+| Non-Compete | 0.29 |
+| Cap on Liability | 0.60 |
+| Termination for Convenience | 0.62 |
+| Audit Rights | 0.70 |
+| License Grant | 0.71 |
+| Insurance | 0.73 |
 
-Nowhere near 0.5, and nowhere near each other. A single global cutoff would
-throw away the rare labels entirely.
+None sits at 0.5, and Non-Compete is far below the rest. A single global cutoff
+would suit some labels and hurt others. They also move between seeds, because
+each is tuned on a small validation set.
 
 > **The rule that makes this legitimate: tune on validation, apply to test.**
 > Tuning thresholds on the test set means fitting your decision boundary to the
 > answers, and the resulting number is unreproducible.
 
 This also has a user-interface consequence. In the demo, a label can be flagged
-at 0.15 while another is *not* flagged at 0.60. That looks like a bug, so the
+at 0.30 while another is *not* flagged at 0.60. That looks like a bug, so the
 interface shows each label's threshold beside its score
 ([chapter 10](10-interpretability-and-demo.md)).
 
@@ -57,8 +58,8 @@ reported because they answer different questions:
 
 | Level | Question | CNN score |
 |---|---|---:|
-| Window | Can it recognise a clause in the text in front of it? | 0.663 |
-| Document | Does it find the clause somewhere in the contract? | 0.846 |
+| Window | Can it recognise a clause in the text in front of it? | 0.642 |
+| Document | Does it find the clause somewhere in the contract? | 0.831 |
 
 Document level is the product question. Window level is the harder, more honest
 measure of the model. Quoting only one would misrepresent the system — flattering
@@ -89,24 +90,34 @@ and all thresholds calibrated on validation:
 
 | Rule | Document macro F1 | Document macro AP |
 |---|---:|---:|
-| **noisy_or** | **0.846** | **0.904** |
-| top_k (k=2) | 0.846 | 0.891 |
-| max | 0.840 | 0.899 |
-| mean | 0.511 | 0.817 |
+| **noisy_or** | **0.831** | **0.899** |
+| max | 0.828 | 0.895 |
+| top_k | 0.824 | 0.874 |
+| mean | 0.505 | 0.794 |
 
-**Mean pooling is decisively bad** (0.511), and that result is solid.
+Mean of three CNN seeds.
+
+**Mean pooling is decisively bad** (0.505), and that result is solid.
 
 **The gap between the serious rules is inside the noise floor.** From max
-(0.840) to noisy_or (0.846) is 0.006 against ±0.03 variance. F1 does not
-separate them on 76 documents, and any claim that it does is over-reading.
-noisy_or is the default because its mechanism matches the task, it leads on the
-threshold-free metric, and it is never worse than max on either — not because
-0.846 beats 0.840.
+(0.828) to noisy_or (0.831) is 0.003, and max won on one of the three seeds.
+noisy_or is the default because its mechanism matches the task and it has the best
+average on the threshold-free metric — not because 0.831 beats 0.828.
+
+### The overlap bug
+
+Independent evidence has to be independent. Neighbouring windows share 100 words,
+and about half of the annotated clauses fall in two or more windows, so one clause
+was being counted as two witnesses. Now, for each label, only the strongest of any
+windows that share text counts. The score barely moves (0.827 before, 0.831 after,
+inside the noise), but a contract's score no longer goes up just because a clause
+sits near a window's edge.
 
 Two things were tried and rejected, both recorded in
 [`docs/pooling.md`](../docs/pooling.md): selecting the rule automatically on
 validation (overfits — picks the worst rule), and learning the aggregation
-function (loses to noisy_or even with 358 documents to fit on).
+function (lost to noisy_or even with 358 documents to fit on; measured before the
+overlap fix).
 
 Document-level thresholds are tuned **separately**, because a pooled maximum is
 systematically higher than any single window probability.
@@ -165,7 +176,7 @@ report.
 
 ## Tests
 
-`tests/test_pooling.py` (7) and the metrics portion of `tests/test_model_layer.py`.
+`tests/test_pooling.py` (8) and the metrics portion of `tests/test_model_layer.py`.
 The notable ones encode reasoning, so a decision cannot be silently reversed:
 mean pooling burying a true positive, tuned thresholds beating a fixed 0.5, and
 metrics exposing an all-negative model that accuracy would rate above 95%.

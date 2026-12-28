@@ -32,40 +32,41 @@ Everything runs from the command line, so a notebook never holds logic. The
 
 ## Results
 
-Held-out test split: 76 contracts, 3,314 windows, never seen in training.
+Held-out test split: 69 contracts, 3,192 windows, never seen in training.
 Mean ± standard deviation over seeds.
 
 | Model | Window F1 | Window AP | Document F1 | Document AP | Runs |
 |---|---:|---:|---:|---:|---|
-| TextCNN | 0.658 ± 0.018 | 0.694 ± 0.013 | 0.834 ± 0.017 | 0.898 ± 0.017 | 3 seeds, published |
-| BERT | 0.697 ± 0.014 | 0.750 ± 0.015 | 0.861 ± 0.017 | 0.917 ± 0.012 | 3 seeds |
-| **Legal-BERT** | **0.744 ± 0.005** | **0.805 ± 0.004** | **0.883 ± 0.009** | **0.928 ± 0.005** | 3 seeds |
-| Longformer | 0.743† | 0.770† | 0.831 | 0.886 | 2 runs |
+| TextCNN | 0.642 ± 0.008 | 0.687 ± 0.003 | 0.831 ± 0.009 | 0.899 ± 0.007 | 3 seeds |
+| BERT | 0.701 ± 0.010 | 0.735 ± 0.014 | 0.870 ± 0.027 | 0.918 ± 0.012 | 3 seeds |
+| **Legal-BERT** | **0.726 ± 0.034** | **0.788 ± 0.002** | **0.900 ± 0.020** | **0.947 ± 0.014** | 3 seeds |
+| Longformer | 0.778† | 0.797† | 0.879 | 0.906 | 1 run |
 
 Every run's classification report is in
 [docs/classification-reports.md](./docs/classification-reports.md); the executed
 notebooks, with confusion matrices and metric charts, are in [`results/`](./results).
 
-Document scores use noisy-OR pooling over windows, the default since it beat max
-on both metrics — see [docs/pooling.md](./docs/pooling.md).
+The CNN runs were trained on a Mac, the others on Kaggle T4s. Document scores use
+noisy-OR pooling over windows, counting windows that share text once — see [docs/pooling.md](./docs/pooling.md).
 
-Per class, CNN, window level:
+Per class, CNN, window level, mean of three seeds:
 
 | Label | Precision | Recall | F1 | Support |
 |---|---:|---:|---:|---:|
-| Insurance | 0.877 | 0.814 | 0.844 | 70 |
-| License Grant | 0.806 | 0.767 | 0.786 | 146 |
-| Cap on Liability | 0.760 | 0.731 | 0.745 | 104 |
-| Audit Rights | 0.651 | 0.793 | 0.715 | 87 |
-| Termination for Convenience | 0.491 | 0.540 | 0.514 | 50 |
-| Non-Compete | 0.400 | 0.351 | 0.374 | 57 |
+| Insurance | 0.768 | 0.876 | 0.818 | 70 |
+| License Grant | 0.698 | 0.810 | 0.749 | 135 |
+| Cap on Liability | 0.727 | 0.768 | 0.746 | 102 |
+| Audit Rights | 0.604 | 0.814 | 0.693 | 86 |
+| Termination for Convenience | 0.534 | 0.569 | 0.549 | 48 |
+| Non-Compete | 0.535 | 0.234 | 0.298 | 57 |
 
-Rarity and difficulty track each other: the weakest label is also the rarest.
+The two rarest labels are the two weakest.
 
-**Run-to-run variance is about ±0.03 macro F1** on identical settings, from float
-nondeterminism on GPU. A difference smaller than that is not evidence of
-anything, and should be run across several seeds before it is claimed. Problem 1
-shows why: one run each said "no advantage", three seeds each said otherwise.
+**Small differences are noise.** The same command run twice has differed by up to
+0.03 macro F1, and different seeds can differ by more: Legal-BERT's three window
+F1 scores run from 0.687 to 0.746. Part of this was a bug, since the seed used to
+be set after the model was built. That is fixed; rounding on the GPU remains. A
+small gap needs several seeds before it is claimed.
 
 ## The two problems
 
@@ -79,15 +80,14 @@ The hypothesis is specific: the gain should concentrate in labels carried by leg
 vocabulary and be smallest for labels carried by ordinary English. Read the
 per-class columns, not the macro score. See [docs/model-selection.md](./docs/model-selection.md).
 
-**Result: legal pretraining helps.** Over three seeds each, Legal-BERT leads
-BERT by +0.047 window F1 (0.744 ± 0.005 against 0.697 ± 0.014) and +0.055 window
-AP, and its worst run beats BERT's best. The per-label prediction holds: the
-gains are largest on Termination for Convenience (+0.107), Cap on Liability
-(+0.077) and License Grant (+0.056), and zero on Insurance (−0.007), the label
-written in ordinary English. At contract level the lead shrinks to +0.022 and
-the runs overlap. An earlier single run of each had called it a tie; one low
-Legal-BERT run decided that. Full analysis in
-[handbook chapter 12](./handbook/12-results.md).
+**Result: legal pretraining helps, almost entirely on one label.** Over three
+seeds each, Legal-BERT leads BERT by +0.052 window AP and +0.029 contract AP, and
+every Legal-BERT run beats every BERT run on both. The F1 leads (+0.025 window,
++0.030 contract) are smaller than the spread between runs. Termination for
+Convenience accounts for them: +0.219 window F1 and +0.173 contract F1, won in
+every pairing. The other five labels are level. Before the December 2026 fixes,
+Cap on Liability and License Grant also showed gains; those did not repeat. Full
+analysis in [handbook chapter 12](./handbook/12-results.md).
 
 ### Problem 2 — how should whole contracts be represented?
 
@@ -104,13 +104,12 @@ handle long documents".
 A null result is a real finding. Most of these clauses are locally signalled:
 *"shall maintain insurance"* is recognisable from its own sentence.
 
-**Result: longer context did not help.** At contract level Longformer scores
-0.831 F1 / 0.886 AP (two runs, 0.834 and 0.828), below every BERT and Legal-BERT
-run and level with the CNN. Both runs stopped early at epoch 9 with their best
-at epoch 7, so it had levelled off. 2,600-word windows leave 1,380 training
-windows against BERT's 13,829, each with a vaguer label, and these clauses are
-recognisable from their own sentence. Full analysis in
-[handbook chapter 12](./handbook/12-results.md).
+**Result: no clear benefit.** Longformer scores 0.879 contract F1 and 0.906 AP in
+one run. That is inside BERT's range on F1 (0.843 to 0.897), level with BERT's
+lowest run on AP, and below every Legal-BERT run on both. Its best epoch was the
+last of ten, so it may not have finished improving. Its 2,600-word windows leave
+1,409 training windows against BERT's 14,106, each with a vaguer label. Full
+analysis in [handbook chapter 12](./handbook/12-results.md).
 
 †Longformer's window scores are on 2,600-word windows, not comparable with the
 300-word rows above them.
@@ -130,7 +129,7 @@ Generated in full by `legal-risk-analyze` into
 | Legal English is domain-specific and OCR-noisy | irregular whitespace and page furniture throughout | Motivates the Legal-BERT comparison |
 
 The positive rate per label runs 1.5%–4.2% against every window a classifier sees.
-A balanced loss needs weights of 22×–68×.
+A balanced loss needs weights of 22×–69×.
 
 ## How it works
 
@@ -151,17 +150,20 @@ so all four models train on identical boundaries and a score difference is a
 difference between models rather than between tokenizers.
 
 **Splits are per document and persisted.** Splitting per window would put
-overlapping text on both sides. The assignment is written to disk so every model is
-scored on an identical test set.
+overlapping text on both sides. Validation and test contracts that share at least
+half their text with a contract in another split move to training. The assignment
+is written to disk so every model is scored on an identical test set.
 
-**Thresholds are tuned per label on validation, never on test.** They range 0.22
-to 0.83, because each label has its own positive rate and a single 0.5 cut is
+**Thresholds are tuned per label on validation, never on test.** For the
+demo's CNN they range from 0.29 to 0.73, because each label has its own positive rate and a single 0.5 cut is
 arbitrary.
 
 **A contract's windows are combined as independent evidence, not by taking the
 strongest.** Max-pooling cannot tell 0.80-and-0.79 apart from 0.80-alone, though the
-first has two observations; noisy-OR combines them to 0.958. Plain averaging is far
-worse than either, at 0.511 document macro F1 against noisy-OR's 0.846, because a
+first has two observations; noisy-OR combines them to 0.958. Neighbouring windows
+share 100 words, so a clause in the shared part is one observation, not two: of any
+overlapping windows only the strongest counts. Plain averaging is far
+worse than either, at 0.505 document macro F1 against noisy-OR's 0.831, because a
 real clause gets diluted across forty windows that legitimately contain nothing.
 Seven rules and a learned aggregator were measured: [docs/pooling.md](./docs/pooling.md).
 
@@ -182,20 +184,20 @@ src/legal_risk_classifier/
   export_web.py export_hf.py         browser demo weights and Hugging Face publishing
 notebooks/                           Colab runners
 docs/                                generated reports and the model justification
-tests/                               95 checks, no pytest required
+tests/                               103 checks, no pytest required
 ```
 
 ## Tests
 
 ```bash
-python  tests/test_data_pipeline.py      # 12 — standard library only
+python  tests/test_data_pipeline.py      # 13 — standard library only
 python  tests/test_analysis.py           #  9 — standard library only
-python  tests/test_model_layer.py        # 17 — needs torch
-python  tests/test_pretrained.py         # 12 — needs torch, runs offline
-python  tests/test_pooling.py            #  7 — needs torch
-python  tests/test_pooling_rules.py      #  9 — the seven rules, no torch
+python  tests/test_model_layer.py        # 19 — needs torch
+python  tests/test_pretrained.py         # 13 — needs torch, runs offline
+python  tests/test_pooling.py            #  8 — needs torch
+python  tests/test_pooling_rules.py      # 11 — the seven rules, no torch
 python  tests/test_learned_pooling.py    # 10 — the aggregator's contract
-python  tests/test_interpretability.py   # 11 — needs torch
+python  tests/test_interpretability.py   # 12 — needs torch
 python  tests/test_export_hf.py          #  8 — no network
 ```
 

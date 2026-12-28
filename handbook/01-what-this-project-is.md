@@ -73,14 +73,14 @@ recombining the answers — exists because of those three numbers.
 
 ## What a "good" result looks like
 
-The model currently gets **0.663** on a measure called macro F1 at the window
-level, and **0.846** when its window-level answers are combined into a verdict
+The CNN baseline averages **0.642** on a measure called macro F1 at the window
+level, and **0.831** when its window-level answers are combined into a verdict
 about the whole contract. [Chapter 9](09-evaluation.md) explains what those
 numbers mean and why we report both.
 
 For intuition now: 1.0 is perfect, and roughly 0.0 is what you would get by
-predicting nothing. The strongest clause type (Insurance, 0.844) is recognised
-reliably. The weakest (Non-Compete, 0.374) is missed more often than it is
+predicting nothing. The strongest clause type (Insurance, 0.818) is recognised
+reliably. The weakest (Non-Compete, 0.298) is missed more often than it is
 caught, and [chapter 12](12-results.md) explains why.
 
 ## Who did what

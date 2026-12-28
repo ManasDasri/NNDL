@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from legal_risk_classifier.attribution import explain, explain_all  # noqa: E402
 from legal_risk_classifier.labels import LABEL_NAMES, LABEL_TO_INDEX, NUM_LABELS  # noqa: E402
+from legal_risk_classifier.pooling import suppress_overlaps  # noqa: E402
 from legal_risk_classifier.textcnn import TextCNN  # noqa: E402
 from legal_risk_classifier.training import TrainingConfig, train  # noqa: E402
 from legal_risk_classifier.vocab import Vocabulary  # noqa: E402
@@ -153,7 +154,10 @@ def test_runtime_pools_with_noisy_or_over_chunks() -> None:
         text = " ".join([FILLER] * 6 + [CLAUSE] + [FILLER] * 6)
         prediction = runtime.predict_document(text)
         index = LABEL_TO_INDEX["Insurance"]
-        noisy_or = 1.0 - np.prod(1.0 - np.clip(prediction.chunk_probs[:, index], 1e-6, 1 - 1e-6))
+        kept = suppress_overlaps(
+            prediction.chunk_probs, [(c.char_start, c.char_end) for c in prediction.chunks]
+        )
+        noisy_or = 1.0 - np.prod(1.0 - np.clip(kept[:, index], 1e-6, 1 - 1e-6))
         assert abs(prediction.document_scores["Insurance"] - noisy_or) < 1e-5
 
 

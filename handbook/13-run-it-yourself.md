@@ -71,7 +71,7 @@ legal-risk-analyze
 legal-risk-train-cnn --epochs 12
 
 # 4. Score it at window and document level
-legal-risk-evaluate --run_dir outputs/cnn --split test --pooling max
+legal-risk-evaluate --run_dir outputs/cnn --split test
 
 # 5. Try it on text
 legal-risk-demo --run_dir outputs/cnn
@@ -83,7 +83,7 @@ legal-risk-demo --run_dir outputs/cnn
 legal-risk-train-transformer --model bert       --epochs 3
 legal-risk-train-transformer --model legal-bert --epochs 3
 
-legal-risk-train-transformer --model longformer --epochs 3 \
+legal-risk-train-transformer --model longformer --epochs 10 \
     --batch_size 1 --grad_accumulation 16 --gradient_checkpointing
 ```
 
@@ -109,18 +109,18 @@ exits without doing anything.
 ## Tests
 
 ```bash
-python  tests/test_data_pipeline.py      # 12 · standard library only
+python  tests/test_data_pipeline.py      # 13 · standard library only
 python  tests/test_analysis.py           #  9 · standard library only
-python  tests/test_model_layer.py        # 17 · needs torch
-python  tests/test_pretrained.py         # 12 · needs torch, offline
-python  tests/test_pooling.py            #  7 · needs torch
-python  tests/test_pooling_rules.py      #  9 · needs numpy
+python  tests/test_model_layer.py        # 19 · needs torch
+python  tests/test_pretrained.py         # 13 · needs torch, offline
+python  tests/test_pooling.py            #  8 · needs torch
+python  tests/test_pooling_rules.py      # 11 · needs numpy
 python  tests/test_learned_pooling.py    # 10 · needs scikit-learn
-python  tests/test_interpretability.py   # 11 · needs torch
+python  tests/test_interpretability.py   # 12 · needs torch
 python  tests/test_export_hf.py          #  8 · needs torch, offline
 ```
 
-**95 checks, no framework.** Each file runs as a script and prints what passed.
+**103 checks, no framework.** Each file runs as a script and prints what passed.
 The first two need nothing installed at all.
 
 ## Useful flags

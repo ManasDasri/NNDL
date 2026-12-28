@@ -8,165 +8,164 @@ handbook.
 
 ## What is measured
 
-Mean ± standard deviation over seeds, on the 76 held-out test contracts.
+Mean ± standard deviation over seeds, on the 69 held-out test contracts.
 
 | Model | Window F1 | Window AP | Document F1 | Document AP | Runs |
 |---|---:|---:|---:|---:|---|
-| TextCNN | 0.658 ± 0.018 | 0.694 ± 0.013 | 0.834 ± 0.017 | 0.898 ± 0.017 | 3 seeds |
-| BERT | 0.697 ± 0.014 | 0.750 ± 0.015 | 0.861 ± 0.017 | 0.917 ± 0.012 | 3 seeds |
-| **Legal-BERT** | **0.744 ± 0.005** | **0.805 ± 0.004** | **0.883 ± 0.009** | **0.928 ± 0.005** | 3 seeds |
-| Longformer | 0.743† | 0.770† | 0.831 | 0.886 | 2 runs |
+| TextCNN | 0.642 ± 0.008 | 0.687 ± 0.003 | 0.831 ± 0.009 | 0.899 ± 0.007 | 3 seeds |
+| BERT | 0.701 ± 0.010 | 0.735 ± 0.014 | 0.870 ± 0.027 | 0.918 ± 0.012 | 3 seeds |
+| **Legal-BERT** | **0.726 ± 0.034** | **0.788 ± 0.002** | **0.900 ± 0.020** | **0.947 ± 0.014** | 3 seeds |
+| Longformer | 0.778† | 0.797† | 0.879 | 0.906 | 1 run |
 
 Document scores use noisy-OR pooling, with thresholds tuned on validation.
 †Longformer's window scores are on 2,600-word windows and are not comparable
 with the 300-word rows; compare the document columns.
 
-BERT and Legal-BERT are seeds 42, 1 and 2 from one Kaggle session (notebook 3);
-Longformer is one Colab and one Kaggle run of notebook 4, both after the fixes
-in [docs/weak-points.md](../docs/weak-points.md); the CNN row is the three-seed
-baseline from the same document. Every run's full classification report is in
+BERT and Legal-BERT are seeds 42, 1 and 2 from one Kaggle session (notebook 3).
+Longformer is one Kaggle run of notebook 4. The CNN is the same three seeds
+trained on a Mac; notebook 3 also trains seed 42 on Kaggle, which scored 0.667
+window and 0.848 document F1 against the Mac's 0.650 and 0.821. Every run's full
+classification report is in
 [docs/classification-reports.md](../docs/classification-reports.md), and the
 executed notebooks, with their charts, are in [`results/`](../results).
 
+### What changed in December 2026
+
+Every number above comes from models retrained after four fixes: one clause in two
+overlapping windows counts once, near-copied contracts no longer sit on both sides
+of the split, tied cut-offs use the middle value, and the seed is set before the
+model is built. Details are in [docs/weak-points.md](../docs/weak-points.md).
+
+| Model | Document F1 before | after | Window F1 before | after |
+|---|---:|---:|---:|---:|
+| TextCNN | 0.834 | 0.831 | 0.658 | 0.642 |
+| BERT | 0.861 | 0.870 | 0.697 | 0.701 |
+| Legal-BERT | 0.883 | 0.900 | 0.744 | 0.726 |
+| Longformer (2 runs, then 1) | 0.831 | 0.879 | 0.743 | 0.778 |
+
+The test set changed too, from 76 contracts to 69, so these are not like-for-like
+and are not evidence that the fixes raised the scores. The one direct check, the
+same published CNN on the same 76 contracts, moved from 0.846 to 0.854, which is
+inside the noise.
+
 ### CNN, per class
 
-Test split: 3,314 windows from 76 contracts never seen in training.
+Test split: 3,192 windows from 69 contracts never seen in training. Mean of three
+seeds.
 
 | Label | Precision | Recall | F1 | Support |
 |---|---:|---:|---:|---:|
-| Insurance | 0.877 | 0.814 | **0.844** | 70 |
-| License Grant | 0.806 | 0.767 | **0.786** | 146 |
-| Cap on Liability | 0.760 | 0.731 | **0.745** | 104 |
-| Audit Rights | 0.651 | 0.793 | **0.715** | 87 |
-| Termination for Convenience | 0.491 | 0.540 | **0.514** | 50 |
-| Non-Compete | 0.400 | 0.351 | **0.374** | 57 |
+| Insurance | 0.768 | 0.876 | **0.818** | 70 |
+| License Grant | 0.698 | 0.810 | **0.749** | 135 |
+| Cap on Liability | 0.727 | 0.768 | **0.746** | 102 |
+| Audit Rights | 0.604 | 0.814 | **0.693** | 86 |
+| Termination for Convenience | 0.534 | 0.569 | **0.549** | 48 |
+| Non-Compete | 0.535 | 0.234 | **0.298** | 57 |
 
-## Problem 1 — answered: legal pretraining helps
+## Problem 1 — answered: legal pretraining helps, mostly on one label
 
 BERT and Legal-BERT differ only in what they were pretrained on, so this is the
 cleanest comparison in the project.
 
-**Legal-BERT wins on every metric, and by more than the noise.** Window F1
-0.744 ± 0.005 against 0.697 ± 0.014 (+0.047); window AP 0.805 ± 0.004 against
-0.750 ± 0.015 (+0.055). Within the session, Legal-BERT's worst run (0.739) beats
-BERT's best (0.713). It is also the steadier model: its spread across seeds is a
-third of BERT's.
+**Legal-BERT ranks clauses better, by more than the noise.** Window AP is
+0.788 ± 0.002 against 0.735 ± 0.014 (+0.052), and document AP 0.947 ± 0.014
+against 0.918 ± 0.012 (+0.029). Every Legal-BERT run beats every BERT run on both,
+though at document level only just (0.932 against 0.931).
 
-**At contract level the gain shrinks.** 0.883 ± 0.009 against 0.861 ± 0.017
-(+0.022), and the runs overlap: BERT's best (0.878) beats Legal-BERT's worst
-(0.875). Legal pretraining helps most at finding the passage; once windows are
-pooled into a yes/no per contract, both models are usually right.
+**On F1 the lead is inside the noise.** +0.025 at window level and +0.030 at
+document level, and the runs overlap on both. One Legal-BERT seed scored 0.687
+window F1, below all three BERT runs.
 
-| Label (window F1, mean of 3 seeds) | CNN | BERT | Legal-BERT | Legal − BERT | Legal run beats BERT run |
-|---|---:|---:|---:|---:|---:|
-| Termination for Convenience | 0.471 | 0.586 | 0.693 | **+0.107** | 9 of 9 pairs |
-| Cap on Liability | 0.756 | 0.740 | 0.817 | **+0.077** | 9 of 9 |
-| License Grant | 0.753 | 0.741 | 0.797 | **+0.056** | 9 of 9 |
-| Non-Compete | 0.364 | 0.547 | 0.580 | +0.033 | 6 of 9 |
-| Audit Rights | 0.673 | 0.716 | 0.734 | +0.018 | 7 of 9 |
-| Insurance | 0.819 | 0.854 | 0.847 | −0.007 | 4 of 9 |
+| Label (window level, mean of 3 seeds) | BERT F1 | Legal-BERT F1 | Difference | Pairs won, F1 | AP difference | Pairs won, AP |
+|---|---:|---:|---:|---:|---:|---:|
+| Termination for Convenience | 0.511 | 0.730 | **+0.219** | 9 of 9 | **+0.250** | 9 of 9 |
+| License Grant | 0.778 | 0.788 | +0.010 | 6 of 9 | +0.013 | 6 of 9 |
+| Insurance | 0.865 | 0.855 | −0.011 | 3 of 9 | +0.013 | 7 of 9 |
+| Non-Compete | 0.547 | 0.535 | −0.012 | 4 of 9 | +0.015 | 5 of 9 |
+| Audit Rights | 0.733 | 0.719 | −0.014 | 3 of 9 | +0.003 | 5 of 9 |
+| Cap on Liability | 0.770 | 0.730 | −0.041 | 4 of 9 | +0.019 | 7 of 9 |
 
-(CNN column is the seed-42 CNN from the same session. "Pairs" compares each of
-Legal-BERT's three runs with each of BERT's three.)
+("Pairs" compares each of Legal-BERT's three runs with each of BERT's three.)
 
-**The per-label prediction holds.** Legal pretraining was expected to help most
-on labels carried by legal phrasing and least on Insurance, whose wording is
-ordinary English. The three clear gains are Termination for Convenience, Cap on
-Liability and License Grant, all won in every pairing; Insurance gained nothing.
+**Termination for Convenience is nearly the whole effect.** Without it, the
+average window AP lead falls from +0.052 to +0.013 and the window F1 lead becomes
+a deficit of 0.014. At document level its F1 goes from 0.634 to 0.807; the other
+five labels average a gain of 0.002.
 
-> **Conclusion.** Pretraining on legal text helps: +0.047 window F1 and +0.055
-> AP over the same architecture pretrained on general English, concentrated in
-> the clauses written in legal phrasing, and absent on Insurance. At contract
-> level the advantage is smaller (+0.022) and within run-to-run overlap.
+**The per-label prediction only partly holds.** Legal pretraining was expected to
+help on labels written in legal phrasing and least on Insurance. Termination for
+Convenience fits. The runs before the December fixes also showed gains on Cap on
+Liability (+0.077) and License Grant (+0.056), won in every pairing. Neither
+repeated, which is a warning about how much three seeds can prove.
 
-### Why the first answer was "no advantage"
+> **Conclusion.** Pretraining on legal text helps, mainly by making Termination
+> for Convenience much easier to find. On the other five labels there is no clear
+> difference.
 
-An earlier Colab session trained Legal-BERT once (0.718) and BERT twice (0.723,
-0.729), and this chapter called it a tie. That Legal-BERT run is the lowest of
-the four Legal-BERT runs that exist; the three Kaggle seeds scored 0.739–0.749.
-With one seed per model, one low run decided the conclusion.
+### How the answer has moved
 
-Pooling all nine runs from both sessions, Legal-BERT still leads on window F1
-(0.738 mean over 4 runs against BERT's 0.709 over 5), by less than within one
-session, and the runs overlap. **On window AP they do not overlap at all:**
-every Legal-BERT run (0.769–0.808) ranks clauses better than every BERT run
-(0.733–0.760). Per label, only Termination for Convenience gained in both
-sessions (+0.064 in Colab, +0.107 on Kaggle); Cap on Liability gained on Kaggle
-but not in Colab. The Kaggle session is the controlled comparison, since all six
-runs share one environment, so it is the one reported above.
+This is the third version of this section. One run each said "no advantage". Three
+seeds each said Legal-BERT led by +0.047 window F1 across several labels. Retrained
+on the corrected split, the lead on ranking stands, and the lead on Termination for
+Convenience has grown, but the rest has gone. Termination for Convenience is the
+one label Legal-BERT has won on in every session.
 
-## Pretrained models beat the CNN — clearly
+## Pretrained models beat the CNN
 
-Legal-BERT is +0.086 window F1 and +0.049 document F1 above the CNN; BERT +0.039
-and +0.027. The largest gain is on the rarest label: **Non-Compete, 0.364 →
-0.547 (BERT) and 0.580 (Legal-BERT).**
+Legal-BERT is +0.084 window F1 and +0.069 document F1 above the CNN; BERT +0.059
+and +0.038. The largest gain in window F1 is on the weakest label: **Non-Compete,
+0.298 → 0.547 (BERT) and 0.535 (Legal-BERT).** One caution: BERT's lowest document
+F1 (0.843) is about level with the best CNN runs (0.838 on the Mac, 0.848 on
+Kaggle).
 
-## Problem 2 — answered: longer context did not help
+## Problem 2 — answered: no clear benefit from longer context
 
 BERT reads 300-word windows, Longformer 2,600-word ones. Only the contract-level
-scores compare fairly: Longformer's test set is 326 windows against BERT's 3,314,
+scores compare fairly: Longformer's test set is 313 windows against BERT's 3,192,
 and a window nine times larger is far likelier to contain a clause, so its window
 F1 measures a different task.
 
-| Model | Window | Windows per contract | Document F1 | Document AP |
-|---|---:|---:|---:|---:|
-| TextCNN | 300 words | ~38 | 0.834 ± 0.017 | 0.898 ± 0.017 |
-| BERT | 300 words | ~38 | 0.861 ± 0.017 | 0.917 ± 0.012 |
-| **Legal-BERT** | 300 words | ~38 | **0.883 ± 0.009** | **0.928 ± 0.005** |
-| Longformer | 2,600 words | ~4 | 0.831 (0.834, 0.828) | 0.886 (0.892, 0.880) |
+| Model | Window | Document F1 | Range | Document AP | Range |
+|---|---:|---:|---:|---:|---:|
+| TextCNN | 300 words | 0.831 | 0.821–0.838 | 0.899 | 0.894–0.907 |
+| BERT | 300 words | 0.870 | 0.843–0.897 | 0.918 | 0.907–0.931 |
+| **Legal-BERT** | 300 words | **0.900** | 0.887–0.923 | **0.947** | 0.932–0.960 |
+| Longformer (1 run) | 2,600 words | 0.879 | — | 0.906 | — |
 
-Both Longformer runs score below every BERT run (lowest 0.844) and every
-Legal-BERT run (lowest 0.875), and level with the CNN. Two runs agree to within
-0.006, so the result is not one unlucky seed.
+Longformer lands inside BERT's range on F1, level with BERT's lowest run on AP, and
+below every Legal-BERT run on both. It beats every CNN run on F1.
 
-### Three runs, and what each one measured
+**This is weaker evidence than the other rows.** It is a single run. The two runs
+before the December fixes scored 0.834 and 0.828, below every BERT run, on the old
+test set. The split, the pooling and the seeding all changed at once, so what moved
+the score is not known.
 
-1. **Three epochs, before the fixes: 0.759.** A 2,600-word window yields 1,380
-   training windows against BERT's 13,829, so equal epochs meant 259 optimizer
-   updates against about 2,600, and validation F1 was still rising 0.1 per
-   epoch. That run measured undertraining, not context length.
-2. **Ten epochs, before the fixes: 0.821 / 0.868.** Its tokenizer spent tokens on
-   layout whitespace, which cut off the tail of 20% of its windows, and the last
-   partial batch of each epoch was not trained.
-3. **Ten epochs, after the fixes, run twice: 0.834 / 0.892 (Colab) and
-   0.828 / 0.880 (Kaggle).** The fixes were worth about +0.01 F1 and +0.02 AP.
+It also may not be finished. Those earlier runs peaked at epoch 7 and stopped. This
+one was still at its best on the last epoch allowed:
 
-Both fixed runs stopped early at epoch 9 with their best epoch at 7, so
-Longformer has now levelled off; the earlier caveat that it might still be
-climbing no longer applies.
-
-| Epoch | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Val F1, Colab | 0.301 | 0.403 | 0.589 | 0.535 | 0.662 | 0.649 | **0.700** | 0.685 | 0.661 |
-| Val F1, Kaggle | 0.102 | 0.366 | 0.448 | 0.549 | 0.563 | 0.649 | **0.692** | 0.680 | 0.682 |
+| Epoch | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Val F1 | 0.376 | 0.479 | 0.555 | 0.714 | 0.724 | 0.722 | 0.750 | 0.727 | 0.756 | **0.771** |
 
 ### Where it won and lost, per label
 
-Contract F1 per label (Colab run): License Grant 0.989, Audit Rights 0.943,
-Insurance 0.935, Cap on Liability 0.933, Termination for Convenience 0.618,
-Non-Compete 0.586. The two weak labels have high recall and low precision (0.54
-and 0.46): Longformer flags many contracts that do not contain them. Both are
-clauses that are typically one or two sentences, which a 2,600-word window
-dilutes.
+Document F1: License Grant 0.988, Audit Rights 0.955, Cap on Liability 0.951,
+Insurance 0.949, Non-Compete 0.744, Termination for Convenience 0.684. It does about
+as well as the others on the four easy labels. On Termination for Convenience it finds
+almost every clause (recall 0.929) but only about half its flags are right
+(precision 0.542). That clause is typically one or two sentences, a small part of a
+2,600-word window.
 
 ### What it cost
 
-149M parameters against 110M, nine epochs against three, batch size 1 with
-gradient checkpointing to fit a T4. More compute for a lower score.
+149M parameters against 110M, ten epochs against three, and batch size 1 with
+gradient checkpointing to fit a T4. The run took about four hours.
 
-> **Conclusion.** On this task, with 358 training contracts, a 2,600-word window
-> did worse than a 300-word one. These clauses are locally signalled, so the
-> extra context adds little, while larger windows leave ten times fewer training
-> examples, each with a vaguer label. Chapter 4 said a null result here would be
-> a finding about the task; this is that finding. A fairer test of long context
-> would need a legal-pretrained long-context model and a larger GPU.
-
-### Noisy-OR at four windows per contract
-
-Pooling lifted Longformer by about 0.09 (0.749 → 0.834 and 0.736 → 0.828),
-against 0.164 for BERT at ~38 windows. The prediction that noisy-OR would matter
-*more* with fewer windows is **not confirmed**: with only ~4 windows there is
-less to combine.
+> **Conclusion.** With 368 training contracts, 2,600-word windows did not clearly
+> beat 300-word ones, and did not reach Legal-BERT. Larger windows also leave ten
+> times fewer training examples, each with a vaguer label, and this experiment
+> cannot separate that from the effect of context. More seeds and more epochs would
+> settle it better.
 
 ## What the CNN results already tell us
 
@@ -176,26 +175,25 @@ Rank the labels by frequency and by F1 and you get nearly the same order:
 
 | Label | Window rate | F1 |
 |---|---:|---:|
-| License Grant | 4.24% | 0.786 |
-| Cap on Liability | 3.57% | 0.745 |
-| Audit Rights | 2.95% | 0.715 |
-| Insurance | 2.00% | 0.844 |
-| Termination for Convenience | 1.51% | 0.514 |
-| Non-Compete | 1.50% | 0.374 |
+| License Grant | 4.24% | 0.749 |
+| Cap on Liability | 3.57% | 0.746 |
+| Audit Rights | 2.95% | 0.693 |
+| Insurance | 2.00% | 0.818 |
+| Termination for Convenience | 1.51% | 0.549 |
+| Non-Compete | 1.50% | 0.298 |
 
 That suggested the bottleneck was **data volume**, not architecture, and
 predicted that a bigger model would not help much on Non-Compete.
 
-**The transformer runs refuted that.** BERT lifted Non-Compete from 0.317 to
-0.560, the largest gain on any label. The bottleneck was not the 301 positive
+**The transformer runs refuted that.** BERT lifted Non-Compete from 0.298 to
+0.547, the largest gain on any label. The bottleneck was not the 301 positive
 windows themselves but how much a model had to learn from them: a pretrained
 model arrives already knowing English, so it needs fewer examples to recognise
-the clause. Rarity still predicts difficulty, since Non-Compete is BERT's weakest
-label too, but the gap narrowed.
+the clause. Rarity still matters: the two rarest labels are BERT's two weakest.
 
 ### Insurance is the informative exception
 
-Insurance beats its frequency: 2.00% of windows, yet the best F1 at 0.844.
+Insurance beats its frequency: 2.00% of windows, yet the best F1 at 0.818.
 
 Why? Its vocabulary is unambiguous. "Shall maintain insurance", "additional
 insured", "certificate of insurance" — these phrases appear almost nowhere else.
@@ -203,9 +201,9 @@ Compare Non-Compete, whose language ("shall not engage", "restricted
 activities") overlaps heavily with ordinary contractual obligations.
 
 **Signal clarity matters as much as frequency.** It also set up a prediction
-for Problem 1: Legal-BERT should help *least* on Insurance. Over three seeds it
-gained nothing there (−0.007) while gaining 0.06–0.11 on the labels written in
-legal phrasing, so the prediction holds.
+for Problem 1: Legal-BERT should help *least* on Insurance. It gained nothing
+there in F1 (−0.011), but neither did four of the other labels, so this does not
+single Insurance out.
 
 ### The model confuses "liability" with "liability"
 
@@ -217,10 +215,10 @@ language like "in no event shall".
 This is a specific, fixable weakness, found by interpretability rather than
 guesswork.
 
-### Pooling to document level is worth 0.15–0.18
+### Pooling to document level is worth 0.17–0.19
 
-CNN 0.658 → 0.834, BERT 0.697 → 0.861, Legal-BERT 0.744 → 0.883 (three-seed
-means). The
+CNN 0.642 → 0.831, BERT 0.701 → 0.870, Legal-BERT 0.726 → 0.900 (three-seed
+means), and Longformer 0.778 → 0.879 from only ~4 windows per contract. The
 existential question — *does this contract contain the clause anywhere* — is
 genuinely easier than localising every instance, and noisy-OR pooling exploits
 that on transformer predictions as well as on the CNN's.
@@ -229,19 +227,21 @@ that on transformer predictions as well as on the CNN's.
 
 > **Two identical runs produced 0.633 and 0.663.**
 
-Floating-point non-determinism on GPU. So a difference smaller than about
-**±0.03 macro F1 is not evidence of anything.**
+Two causes: the seed was set after the model was built (fixed in December 2026),
+and floating-point rounding on the GPU, which remains. So a difference smaller than
+about **0.03 macro F1 is not evidence of anything**, and seeds can differ by more:
+Legal-BERT's three window F1 scores span 0.059.
 
 This was written down **before** the transformer results existed, with the
 rule that a single-run difference of 0.02 would be reported as within variance
-rather than as a finding, and settled with more seeds. That is what happened.
-The first single runs put Legal-BERT 0.005 *below* BERT, which was reported as a
-tie; three seeds each put it 0.047 above, with the runs not overlapping.
+rather than as a finding, and settled with more seeds.
 
 ## What is left
 
-1. **Download the run folders from Kaggle** (each notebook's Output tab). The numbers here were read from the printed output, so the Hub has the CNN only. Then regenerate the comparison with `legal-risk-compare` and push the models with `legal-risk-export-hf`.
-2. Optional: a fair long-context test, with a legal-pretrained long-context model on a GPU large enough for real batches.
+1. **More Longformer seeds, with more than ten epochs.** One run is not enough to rank it against BERT.
+2. **Download the model weights from Kaggle** (each notebook's Output tab) and publish them with `legal-risk-export-hf`. The Hub has the CNN only.
+3. **Windows that hold only part of a clause.** 331 training windows contain part of a clause, too little to be labelled, so training treats them as containing nothing.
+4. Optional: a legal-pretrained long-context model on a GPU large enough for real batches.
 
 ---
 

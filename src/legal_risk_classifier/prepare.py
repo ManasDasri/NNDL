@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .cuad import parse_cuad, save_documents
 from .labels import LABEL_NAMES
-from .splits import assign_splits, save_splits
+from .splits import assign_splits, move_duplicates_to_train, save_splits
 
 
 def parse_args() -> argparse.Namespace:
@@ -37,11 +37,17 @@ def main() -> None:
     assignment = assign_splits(
         documents, val_ratio=args.val_ratio, test_ratio=args.test_ratio, seed=args.seed
     )
+    deduplicated = move_duplicates_to_train(documents, assignment)
+    moved = sorted(d for d in assignment if assignment[d] != deduplicated[d])
+    assignment = deduplicated
     save_splits(assignment, splits_path)
 
     counts = {name: sum(1 for v in assignment.values() if v == name) for name in ("train", "val", "test")}
     print(f"{len(documents)} documents -> {documents_path}")
     print(f"splits {counts} -> {splits_path}")
+    print(f"{len(moved)} held-out contracts moved to train as near-duplicates:")
+    for doc_id in moved:
+        print(f"  {doc_id}")
     for name in LABEL_NAMES:
         n_docs = sum(1 for doc in documents if doc.spans.get(name))
         n_spans = sum(len(doc.spans.get(name, ())) for doc in documents)

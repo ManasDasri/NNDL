@@ -16,7 +16,9 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from legal_risk_classifier import train_cnn  # noqa: E402
 from legal_risk_classifier.chunking import Chunk  # noqa: E402
+from legal_risk_classifier.cuad import Document, save_documents  # noqa: E402
 from legal_risk_classifier.datasets import WordChunkDataset, label_matrix  # noqa: E402
 from legal_risk_classifier.labels import LABEL_NAMES, NUM_LABELS  # noqa: E402
 from legal_risk_classifier.metrics import (  # noqa: E402
@@ -25,6 +27,7 @@ from legal_risk_classifier.metrics import (  # noqa: E402
     report,
     tune_thresholds,
 )
+from legal_risk_classifier.splits import save_splits  # noqa: E402
 from legal_risk_classifier.textcnn import TextCNN  # noqa: E402
 from legal_risk_classifier.training import TrainingConfig, predict, train  # noqa: E402
 from legal_risk_classifier.vocab import PAD_INDEX, UNK_INDEX, Vocabulary, tokenize  # noqa: E402
@@ -236,6 +239,38 @@ def test_confusion_counts_and_accuracy_add_up() -> None:
     # 2 wrong decisions out of 60, and windows 2 and 5 are the only ones not fully right.
     assert abs(metrics["label_accuracy"] - 58 / 60) < 1e-9
     assert metrics["exact_match_accuracy"] == 0.8
+
+
+def test_tied_thresholds_use_the_middle_of_the_range() -> None:
+    y_true = np.zeros((10, NUM_LABELS))
+    y_true[:5] = 1
+    y_prob = np.where(y_true == 1, 0.80, 0.20)
+    thresholds = tune_thresholds(y_true, y_prob)
+    assert np.all(np.abs(thresholds - 0.5) < 0.02), "every cut from 0.2 to 0.8 is perfect"
+
+
+def test_the_seed_fixes_the_starting_weights() -> None:
+    """Two runs of one command must agree, whatever the generator did before."""
+    documents = [
+        Document(doc_id=f"d{i}", text="insurance clause here " * 5,
+                 spans={name: ((0, 16),) for name in LABEL_NAMES})
+        for i in range(3)
+    ]
+    argv, states = sys.argv, []
+    with tempfile.TemporaryDirectory() as tmp:
+        save_documents(documents, Path(tmp) / "documents.jsonl")
+        save_splits({"d0": "train", "d1": "val", "d2": "test"}, Path(tmp) / "splits.json")
+        try:
+            for run in ("a", "b"):
+                torch.rand(7 if run == "a" else 13)
+                sys.argv = ["train", "--documents", f"{tmp}/documents.jsonl", "--splits",
+                            f"{tmp}/splits.json", "--output_dir", f"{tmp}/{run}", "--epochs", "1",
+                            "--device", "cpu", "--max_tokens", "16"]
+                train_cnn.main()
+                states.append(torch.load(Path(tmp) / run / "model.pt"))
+        finally:
+            sys.argv = argv
+    assert all(torch.equal(states[0][key], states[1][key]) for key in states[0])
 
 
 if __name__ == "__main__":

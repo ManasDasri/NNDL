@@ -5,7 +5,7 @@ Adding a fourth architecture would add a result; it would not add an answer.
 
 | Model | Role | Pretraining | Context | Parameters |
 |---|---|---|---|---|
-| TextCNN | Baseline floor | none — embeddings learned from 358 contracts | chunk | ~4M |
+| TextCNN | Baseline floor | none — embeddings learned from 368 contracts | chunk | ~4M |
 | `bert-base-uncased` | General-domain control | BooksCorpus + English Wikipedia, ~3.3B words | 512 | 110M |
 | **`nlpaueb/legal-bert-base-uncased`** | Domain-adapted — **the default** | 12GB of legislation, court cases and contracts | 512 | 110M |
 | `allenai/longformer-base-4096` | Long context | RoBERTa, continued on long documents | 4096 | 149M |
@@ -31,14 +31,16 @@ shall" — and should be smallest for labels signalled by ordinary English such
 as Insurance. A uniform improvement across all six labels would be evidence
 that something other than domain knowledge is responsible.
 
-**Result.** Legal pretraining helps. Over three seeds each, Legal-BERT leads by
-+0.047 window F1 (0.744 against 0.697) and +0.055 AP, with no overlap between
-the runs, and shows the concentration predicted above: Termination for
-Convenience +0.107, Cap on Liability +0.077, License Grant +0.056, Insurance
-−0.007. A first single run of each had shown a tie. See [handbook chapter 12](../handbook/12-results.md).
+**Result.** Legal pretraining helps, almost entirely on one label. Over three
+seeds each, Legal-BERT leads by +0.052 window AP and +0.029 contract AP, with no
+overlap between the runs. The F1 leads (+0.025 window, +0.030 contract) are inside
+the run-to-run spread. Termination for Convenience gains +0.219 window F1; the
+other five labels are level. That is narrower than the prediction: an earlier set
+of runs also showed gains on Cap on Liability and License Grant, and they did not
+repeat. See [handbook chapter 12](../handbook/12-results.md).
 
 The CNN baseline is what makes this measurable. A pretrained model that cannot
-beat convolutions over embeddings learned from 358 contracts is not earning
+beat convolutions over embeddings learned from 368 contracts is not earning
 its 110M parameters, and the CNN's per-class results give each comparison a
 floor rather than only a relative ranking.
 
@@ -65,23 +67,23 @@ finding about the task, not a failed experiment — and it comes with a cost
 argument attached, since Longformer is 35% larger and materially slower to
 train.
 
-**Result.** The answer was no. Longformer reached 0.831 document F1 over two
-runs, against BERT's 0.861 and Legal-BERT's 0.883 over three seeds, and level
-with the CNN. Larger windows also mean ten
-times fewer training windows, which this comparison cannot separate from the
-effect of context itself. See [handbook chapter 12](../handbook/12-results.md).
+**Result.** No clear benefit. Longformer reached 0.879 document F1 in one run,
+inside BERT's range (0.843 to 0.897, mean 0.870) and below every Legal-BERT run
+(mean 0.900). Larger windows also mean ten times fewer training windows, which
+this comparison cannot separate from the effect of context itself. See
+[handbook chapter 12](../handbook/12-results.md).
 
 ## Why Legal-BERT is the default
 
 `legal-risk-train-transformer` trains Legal-BERT unless told otherwise, because
-it scored best on both problems' measurements: 0.883 contract F1 against
-BERT's 0.861 and Longformer's 0.831.
+it scored best: 0.900 contract F1 against BERT's 0.870 and Longformer's 0.879,
+and 0.947 contract AP against 0.918 and 0.906.
 
 Longformer was the default before the results existed, on the reasoning that
 its window usually holds a clause together with the contract around it, and
 that fewer, larger chunks make the document-level pooling problem better posed.
-Problem 2 found the extra context did not help, so that reasoning did not
-survive contact with the data. One correction to the intuition: a wider window produces
+Problem 2 found no clear benefit from the extra context, so that reasoning did
+not hold up. One correction to the intuition: a wider window produces
 **fewer and larger** chunks, 3.9 per contract against BERT's 37.9, not smaller
 ones. BERT and Legal-BERT remain first-class, because without them Problem 1 has
 no experiment.

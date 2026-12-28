@@ -45,14 +45,14 @@ model.config.id2label
 # {0: 'Cap on Liability', 1: 'Non-Compete', 2: 'License Grant', ...}
 ```
 
-**Publishes the thresholds.** They run 0.22–0.83. Anyone applying a default 0.5
-loses recall on the rare labels with no way to know why, so they ship as a table
+**Publishes the thresholds.** For the demo's CNN they run 0.29–0.73. Anyone applying a
+default 0.5 gets different verdicts with no way to know why, so they ship as a table
 in the model card.
 
 ## The model card
 
 Carries the run's **real** metrics rather than placeholders, the chunking and
-imbalance that shaped training, the ±0.03 variance caveat so small differences
+imbalance that shaped training, the run-to-run variance caveat so small differences
 between checkpoints are not over-read, and a plain statement that this is a
 research artifact and **not legal advice** — it locates clauses a lawyer should
 read, it does not replace reading them.

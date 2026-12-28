@@ -4,6 +4,10 @@ An audit of the trained models and the pipeline around them: where they fail,
 why, which fixes were tried, and which survived measurement. Every fix was tried
 as an option first and kept as a default only if it beat run-to-run noise.
 
+Scores in this document, apart from the December 2026 section, were measured on the
+earlier split with 76 test contracts. Current results are in
+[handbook chapter 12](../handbook/12-results.md).
+
 ## What the classification reports show
 
 From [classification-reports.md](./classification-reports.md), three patterns
@@ -66,6 +70,26 @@ accumulation and were unaffected.
 **Fix:** step on the epoch's last batch too. `test_a_partial_accumulation_group_still_trains`
 pins it.
 
+## December 2026: four more, fixed
+
+These are correctness fixes, so they were kept without needing to raise the score.
+Every model was retrained afterwards.
+
+- **One clause counted twice.** Windows overlap by 100 words, and noisy-OR treated a
+  clause in the shared part as two pieces of evidence. Of any windows sharing text,
+  only the strongest now counts. On three CNN seeds this moves contract F1 from
+  0.827 to 0.831, inside the noise. See [pooling.md](./pooling.md).
+- **Near-copied contracts across splits.** Ten validation and test contracts shared
+  at least half of their 8-word phrases with a contract in another split, one of
+  them word for word. They moved to training: the split went from 358/76/76 to
+  368/73/69.
+- **Cut-offs at the edge of a tie.** When several cut-offs scored the same on
+  validation, the lowest was used, which gave Insurance a contract cut-off of 0.09.
+  The middle of the tied range is used now.
+- **Seed set too late.** It was set after the model was built, so two runs with the
+  same seed started from different weights. This was part of the ±0.03 below; GPU
+  rounding is the rest.
+
 ## Training changes, measured and rejected
 
 Five configurations of the CNN, three seeds each, same splits. Means ± standard
@@ -100,11 +124,11 @@ reported here.
   schedules. Only 0.2% of positive labels sit in the cut-off text, against 4.7%
   for Longformer before its fix, so it was not worth changing BERT's windows and
   disturbing the Problem 1 comparison.
-- **Thresholds are tuned on 76 validation contracts.** That is the main source of
-  the ±0.03 run-to-run noise, and the only cure is more labelled data.
+- **Thresholds are tuned on 73 validation contracts.** Cut-offs therefore move
+  a lot between seeds, and the only cure is more labelled data.
 - **Few runs per model.** BERT, Legal-BERT and the CNN have three seeds each and
-  Longformer two. That settled Problem 1, which one seed got wrong; more seeds
-  would still tighten the per-label comparisons more than any modelling change
+  Longformer one since the December fixes. More seeds
+  would tighten the per-label comparisons more than any modelling change
   above.
 
 ## Classification reports for every run

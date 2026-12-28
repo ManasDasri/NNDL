@@ -99,6 +99,9 @@ def tune_thresholds(
 
     A single 0.5 cut is wrong here: each label has its own positive rate, so
     each has its own best operating point. Tune on validation, never on test.
+
+    Many cuts often tie for the best F1. The middle of that range is used: its
+    lowest value would flag contracts on scores no validation contract tested.
     """
     candidates = np.arange(0.05, 0.96, 0.01) if grid is None else grid
     chosen = np.full(y_true.shape[1], 0.5)
@@ -111,7 +114,10 @@ def tune_thresholds(
             )[2]
             for t in candidates
         ]
-        chosen[i] = float(candidates[int(np.argmax(scores))])
+        first = last = int(np.argmax(scores))
+        while last + 1 < len(scores) and scores[last + 1] == scores[first]:
+            last += 1
+        chosen[i] = float((candidates[first] + candidates[last]) / 2)
     return chosen
 
 

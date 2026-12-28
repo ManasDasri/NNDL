@@ -27,6 +27,7 @@ from collections import defaultdict
 import numpy as np
 
 from .chunking import Chunk
+from .cuad import Span
 from .labels import LABEL_TO_INDEX, NUM_LABELS
 
 # Probabilities are clipped before any log, so a confident 1.0 cannot produce
@@ -52,8 +53,31 @@ def _clip(probs: np.ndarray) -> np.ndarray:
     return np.clip(probs, _EPS, 1.0 - _EPS)
 
 
-def aggregate(probs: np.ndarray, method: str = "max", **params) -> np.ndarray:
+def suppress_overlaps(probs: np.ndarray, bounds: list[Span]) -> np.ndarray:
+    """Per label, zero every chunk that shares text with a stronger one.
+
+    Neighbouring windows share 100 words, so about half of all clauses sit in
+    two of them. Noisy-OR would count that one clause as two observations.
+    """
+    starts, ends = np.array(bounds).T
+    kept = np.zeros_like(probs)
+    for label in range(probs.shape[1]):
+        free = np.ones(len(probs), dtype=bool)
+        for row in np.argsort(-probs[:, label], kind="stable"):
+            if free[row]:
+                kept[row, label] = probs[row, label]
+                free &= (ends <= starts[row]) | (starts >= ends[row])
+    return kept
+
+
+def aggregate(
+    probs: np.ndarray, method: str = "max", bounds: list[Span] | None = None, **params
+) -> np.ndarray:
     """Reduce (n_chunks, n_labels) probabilities to (n_labels,).
+
+    `bounds` gives each chunk's (char_start, char_end). The noisy-OR rules need
+    it to avoid counting text shared by two windows twice; without it, chunks
+    are taken to be separate passages.
 
     `params` carries the rule's calibration constant, tuned on validation:
       top_k, noisy_or_topk -> top_k   (how many chunks to consider)
@@ -93,6 +117,8 @@ def aggregate(probs: np.ndarray, method: str = "max", **params) -> np.ndarray:
         # Treat each chunk as independent evidence that the clause is present:
         # P(present) = 1 - P(no chunk contains it). Two chunks at 0.80 and 0.79
         # combine to 0.958, which is the corroboration max cannot express.
+        if bounds is not None:
+            probs = suppress_overlaps(probs, bounds)
         selected = probs
         if method == "noisy_or_topk":
             k = min(int(params.get("top_k", 5)), probs.shape[0])
@@ -124,7 +150,12 @@ def pool_to_documents(
 
     for i, doc_id in enumerate(doc_ids):
         rows = grouped[doc_id]
-        doc_prob[i] = aggregate(chunk_probs[rows], method=method, **params)
+        doc_prob[i] = aggregate(
+            chunk_probs[rows],
+            method=method,
+            bounds=[(chunks[row].char_start, chunks[row].char_end) for row in rows],
+            **params,
+        )
         for row in rows:
             for label in chunks[row].labels:
                 doc_true[i, LABEL_TO_INDEX[label]] = 1.0

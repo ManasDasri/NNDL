@@ -136,7 +136,12 @@ class CNNRuntime:
         probs = torch.sigmoid(self.model(input_ids=batch)).numpy()
 
         # The same pooling rule the evaluation used, noisy-OR by default.
-        pooled = aggregate(probs, self.pooling, **self.pooling_params)
+        pooled = aggregate(
+            probs,
+            self.pooling,
+            bounds=[(chunk.char_start, chunk.char_end) for chunk in chunks],
+            **self.pooling_params,
+        )
         scores = {name: float(pooled[i]) for i, name in enumerate(LABEL_NAMES)}
         predicted = [name for name in LABEL_NAMES if scores[name] >= self.threshold_for(name)]
         return DocumentPrediction(doc_id, chunks, probs, scores, predicted)

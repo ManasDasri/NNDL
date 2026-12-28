@@ -37,47 +37,57 @@ independent evidence: `P(present) = 1 - Π(1 - pᵢ)`. This is the family that
 matches the intuition above, because two moderate chunks can outrank one strong
 one.
 
+## Neighbouring windows share text
+
+Windows overlap by 100 words, and about half of the annotated clauses fall in two
+or more of them. Treated as independent, one clause read twice counted as two
+pieces of evidence. So before `noisy_or` or `noisy_or_topk` combines anything, each
+label keeps the strongest of any windows that share text (`suppress_overlaps`).
+Two windows at 0.80 and 0.79 still give 0.958 when they do not overlap, and 0.80
+when they do.
+
 ## Measured results
 
-TextCNN, test split, 76 documents at ~44 chunks each. Every rule's constant and
+TextCNN, test split, 69 contracts, mean of three seeds. Every rule's constant and
 all thresholds were calibrated on validation and applied unchanged to test.
 
-| Rule | Params | Test macro F1 | Test macro AP |
-|---|---|---:|---:|
-| top_k | k=2 | **0.846** | 0.891 |
-| **noisy_or** | — | **0.846** | **0.904** |
-| noisy_or_topk | k=2 | 0.841 | 0.900 |
-| max | — | 0.840 | 0.899 |
-| logsumexp | T=0.03 | 0.836 | 0.873 |
-| power | r=3 | 0.813 | 0.843 |
-| mean | — | 0.511 | 0.817 |
+| Rule | Test macro F1 | Test macro AP |
+|---|---:|---:|
+| **noisy_or** | **0.831** | **0.899** |
+| max | 0.828 | 0.895 |
+| noisy_or_topk | 0.827 | 0.898 |
+| noisy_or, overlaps counted twice (the old behaviour) | 0.827 | 0.894 |
+| top_k | 0.824 | 0.874 |
+| logsumexp | 0.817 | 0.859 |
+| power | 0.805 | 0.850 |
+| mean | 0.505 | 0.794 |
 
 ### What this does and does not show
 
-**Mean pooling is genuinely bad** (0.511), and that result is solid. Averaging
+**Mean pooling is genuinely bad** (0.505), and that result is solid. Averaging
 a real clause across forty chunks that legitimately contain nothing destroys
 the signal.
 
-**The gap between the serious rules is inside the noise floor.** Run-to-run
-variance on identical settings is about ±0.03 macro F1; the spread from max
-(0.840) to noisy_or (0.846) is 0.006. **F1 does not separate these rules on
-this corpus**, and any write-up claiming otherwise is over-reading.
+**The top four rows are inside the noise.** They span 0.004 F1, less than the
+0.009 spread between seeds of one rule. Counting overlaps once is the correct
+thing to do, but it did not measurably change the score.
 
 **Average precision is the more stable comparator** because it is
-threshold-free, and it ranks noisy_or first at 0.904. noisy_or is also better
-than max on both metrics at once, which is weak evidence but consistent
-evidence.
+threshold-free. noisy_or has the best average on it, though noisy_or_topk is
+within 0.001.
 
 ## Why noisy_or is the default
 
-Not because 0.846 beats 0.840 — that margin is noise. Three reasons that do
+Not because 0.831 beats 0.828 — that margin is noise. Three reasons that do
 survive:
 
-1. It is the only family whose mechanism matches the task. Chunks are separate
-   passages; a clause appearing in two of them is two observations, not one.
-2. It leads on average precision, the metric least sensitive to this corpus's
-   small validation set.
-3. It is never worse than max on either metric here.
+1. It is the only family whose mechanism matches the task. Windows that share no
+   text are separate passages; a clause appearing in two of them is two
+   observations, not one.
+2. It has the best average on average precision, the metric least sensitive to
+   this corpus's small validation set.
+3. Its average is at least as good as max on both metrics. Max still won F1 on one
+   of the three seeds.
 
 ## The failure mode, and the guard
 
@@ -95,13 +105,13 @@ behaviours.
 `--pooling auto` calibrates every rule on validation and picks the winner. It
 was tried and it **overfits**, under either selection criterion:
 
-| Selected on | Picks | Test macro F1 |
-|---|---|---:|
-| validation macro F1 | power (r=3) | 0.813 — the worst serious rule |
-| validation macro AP | logsumexp (T=0.03) | 0.836 |
-| *fixed default* | *noisy_or* | *0.846* |
+| Selected on | Picks, by seed | Test macro F1 | Test macro AP |
+|---|---|---:|---:|
+| validation macro F1 | logsumexp, logsumexp, power | 0.814 | 0.857 |
+| validation macro AP | logsumexp, noisy_or_topk, top_k | 0.824 | 0.871 |
+| *fixed default* | *noisy_or* | *0.831* | *0.899* |
 
-With 76 validation documents and genuine differences smaller than the noise
+With 73 validation documents and genuine differences smaller than the noise
 floor, selection fits the split rather than the task. The flag remains for a
 larger corpus, with this warning attached. **The default is a fixed, principled
 choice, and that is deliberate.**
@@ -122,7 +132,9 @@ The parameterisation was chosen so it *contains* the rules it competes with:
 | top-k mean | `(1/k, …, 1/k, 0, …)` |
 | noisy-OR | a positive, roughly equal weighting |
 
-So it should not be able to lose except by overfitting. It lost anyway.
+So it should not be able to lose except by overfitting. It lost anyway. This
+experiment is from before the December 2026 fixes: the old split, one CNN run, and
+overlaps counted twice. It has not been rerun.
 
 | Fitted on | K | L2 | Test macro F1 | Test macro AP |
 |---|---:|---:|---:|---:|
@@ -172,13 +184,12 @@ within each group makes max-of-max identical to the global max, so the baseline
 is invariant by construction and the comparison is unfair to it. The remaining
 differences stayed inside the noise floor.
 
-Longformer has since been trained, twice after the fixes. Noisy-OR lifted it
-by about 0.09 (0.749 → 0.834 and 0.736 → 0.828) against 0.164 for BERT at ~38
-chunks. So the
+Longformer has since been trained. Going from windows to contracts raises its F1
+by 0.10 (0.778 → 0.879), against 0.17 for BERT at ~38 chunks. So the
 expectation that noisy_or matters more as chunk count falls is **not confirmed**:
 with four chunks there is simply less to combine. Whether noisy_or still beats
 max at four chunks is unmeasured, because that needs Longformer's chunk
-predictions and the run directory has not been downloaded from Kaggle.
+predictions and the model has not been downloaded from Kaggle.
 
 ## Reproducing
 
@@ -187,4 +198,4 @@ legal-risk-evaluate --run_dir outputs/cnn --split test --pooling noisy_or
 legal-risk-evaluate --run_dir outputs/cnn --split test --pooling auto
 ```
 
-Tests: `tests/test_pooling_rules.py` (9) and `tests/test_pooling.py` (7).
+Tests: `tests/test_pooling_rules.py` (11) and `tests/test_pooling.py` (8).

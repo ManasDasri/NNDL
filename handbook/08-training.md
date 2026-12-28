@@ -109,14 +109,16 @@ to disk. Same seed, same data, same splits.
 
 And yet **two identical runs produced 0.633 and 0.663**.
 
-The cause is floating-point non-determinism in GPU kernels — operations complete
+Part of the cause was ours: the seed was set after the model was built, so its
+starting weights were not covered. That is fixed. The rest is floating-point
+non-determinism in GPU kernels — operations complete
 in non-deterministic order, and floating-point addition is not associative, so
 tiny differences compound over thousands of steps.
 
 You can force determinism, at a significant speed cost. We did not. Instead we
 **measured the variance and report it**:
 
-> ±0.03 macro F1 between identical runs. Any claimed difference smaller than
+> Up to 0.03 macro F1 between identical runs. Any claimed difference smaller than
 > that needs multiple seeds before it is a finding.
 
 Reporting a known error bar is more useful than pretending to a precision we do
