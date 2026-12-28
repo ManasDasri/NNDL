@@ -12,7 +12,12 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from legal_risk_classifier.pooling import METHODS, POOLING_GRID, aggregate  # noqa: E402
+from legal_risk_classifier.pooling import (  # noqa: E402
+    METHODS,
+    POOLING_GRID,
+    aggregate,
+    suppress_overlaps,
+)
 
 
 def _column(values: list[float]) -> np.ndarray:
@@ -114,6 +119,20 @@ def test_every_method_has_a_calibration_grid() -> None:
     assert set(POOLING_GRID) == set(METHODS)
     for method, grid in POOLING_GRID.items():
         assert grid, f"{method} has no candidates"
+
+
+def test_one_clause_in_two_overlapping_windows_counts_once() -> None:
+    probs = _column([0.6, 0.5, 0.01])
+    shared = aggregate(probs, "noisy_or", bounds=[(0, 300), (200, 500), (400, 700)])[0]
+    apart = aggregate(probs, "noisy_or", bounds=[(0, 300), (300, 600), (600, 900)])[0]
+    assert abs(shared - (1 - 0.4 * 0.99)) < 1e-4, "0.5 re-reads the text behind 0.6"
+    assert abs(apart - (1 - 0.4 * 0.5 * 0.99)) < 1e-4, "separate passages still add up"
+
+
+def test_overlaps_are_resolved_per_label() -> None:
+    probs = np.array([[0.9, 0.1], [0.2, 0.8]], dtype=np.float32)
+    kept = suppress_overlaps(probs, [(0, 300), (200, 500)])
+    assert np.allclose(kept, [[0.9, 0.0], [0.0, 0.8]])
 
 
 if __name__ == "__main__":

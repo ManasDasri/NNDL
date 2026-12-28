@@ -21,7 +21,7 @@ from .labels import NUM_LABELS
 from .metrics import compute_metrics, positive_weights
 from .splits import load_splits, select
 from .textcnn import TextCNN
-from .training import TrainingConfig, predict, resolve_device, train
+from .training import TrainingConfig, predict, resolve_device, set_seed, train
 from .vocab import Vocabulary
 
 
@@ -81,6 +81,8 @@ def main() -> None:
         for split, chunks in chunked.items()
     }
 
+    # Before the model is built, or its starting weights ignore --seed.
+    set_seed(args.seed)
     model = TextCNN(
         vocab_size=len(vocab),
         num_labels=NUM_LABELS,

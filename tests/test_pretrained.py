@@ -205,6 +205,19 @@ def test_tokenizer_never_sees_layout_whitespace() -> None:
     TokenizedChunkDataset([chunk], tokenizer, max_length=4)
     assert seen == ["Insurance shall apply"]
 
+def test_overlap_zero_means_no_overlap() -> None:
+    from legal_risk_classifier.train_transformer import parse_args
+
+    argv = sys.argv
+    try:
+        sys.argv = ["train", "--overlap", "0"]
+        assert parse_args().overlap == 0
+        sys.argv = ["train"]
+        assert parse_args().overlap is None, "unset, so the model's own overlap applies"
+    finally:
+        sys.argv = argv
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for test in tests:

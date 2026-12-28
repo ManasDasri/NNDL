@@ -26,7 +26,7 @@ from legal_risk_classifier.cuad import (  # noqa: E402
     save_documents,
 )
 from legal_risk_classifier.labels import label_for_cuad_category  # noqa: E402
-from legal_risk_classifier.splits import assign_splits, select  # noqa: E402
+from legal_risk_classifier.splits import assign_splits, move_duplicates_to_train, select  # noqa: E402
 
 
 def _fake_cuad(text: str, answers: dict[str, list[str]]) -> dict:
@@ -180,6 +180,21 @@ def test_documents_round_trip_through_jsonl() -> None:
         path = Path(tmp) / "docs.jsonl"
         save_documents(original, path)
         assert load_documents(path) == original
+
+
+def test_near_duplicate_contracts_never_straddle_a_split() -> None:
+    def contract(name: str, words: range) -> Document:
+        return Document(doc_id=name, text=" ".join(f"w{i}" for i in words), spans={})
+
+    docs = [
+        contract("original", range(0, 200)),
+        contract("amended", range(50, 250)),       # 75% shared with the original
+        contract("unrelated", range(1000, 1200)),
+        contract("related", range(230, 430)),      # 10% shared with the amended one
+    ]
+    before = {"original": "train", "amended": "test", "unrelated": "test", "related": "val"}
+    after = move_duplicates_to_train(docs, before)
+    assert after == {**before, "amended": "train"}, "only the near-duplicate moves"
 
 
 if __name__ == "__main__":

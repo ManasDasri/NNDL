@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import json
 import random
+import re
+from collections import Counter, defaultdict
+from itertools import combinations
 from pathlib import Path
 
 from .cuad import Document
@@ -42,6 +45,42 @@ def assign_splits(
         else:
             assignment[doc_id] = "train"
     return assignment
+
+
+def _phrases(text: str, length: int = 8) -> set[int]:
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return {hash(tuple(words[i : i + length])) for i in range(len(words) - length + 1)}
+
+
+def move_duplicates_to_train(
+    documents: list[Document], assignment: dict[str, str], min_shared: float = 0.5
+) -> dict[str, str]:
+    """Send held-out contracts that largely repeat another split's contract to train.
+
+    CUAD files some contracts twice, and some as amended versions. Two contracts
+    are duplicates when they share `min_shared` of the shorter one's 8-word
+    phrases. Everything else keeps its split, so the test set only shrinks.
+    """
+    phrases = {doc.doc_id: _phrases(doc.text) for doc in documents}
+    holders: dict[int, list[str]] = defaultdict(list)
+    for doc_id, found in phrases.items():
+        for phrase in found:
+            holders[phrase].append(doc_id)
+    shared = Counter(pair for ids in holders.values() for pair in combinations(ids, 2))
+
+    moved = dict(assignment)
+    pairs = [
+        pair for pair, n in shared.items()
+        if n >= min_shared * min(len(phrases[pair[0]]), len(phrases[pair[1]]))
+    ]
+    changed = True
+    while changed:  # a move can expose a duplicate of the moved contract
+        changed = False
+        for a, b in pairs:
+            if moved[a] != moved[b]:
+                moved[a] = moved[b] = "train"
+                changed = True
+    return moved
 
 
 def save_splits(assignment: dict[str, str], path: str | Path) -> None:

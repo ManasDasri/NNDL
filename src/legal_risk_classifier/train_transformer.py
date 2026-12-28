@@ -21,7 +21,7 @@ from .labels import NUM_LABELS
 from .metrics import compute_metrics, positive_weights
 from .pretrained import MODELS, PretrainedClassifier, load_tokenizer, resolve
 from .splits import load_splits, select
-from .training import TrainingConfig, predict, resolve_device, train
+from .training import TrainingConfig, predict, resolve_device, set_seed, train
 
 
 def parse_args() -> argparse.Namespace:
@@ -31,7 +31,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--splits", type=Path, default=Path("data/processed/splits.json"))
     parser.add_argument("--output_dir", type=Path, default=None)
     parser.add_argument("--window", type=int, default=0, help="override the model's chunk width")
-    parser.add_argument("--overlap", type=int, default=0)
+    parser.add_argument("--overlap", type=int, default=None, help="0 for none")
     parser.add_argument("--max_length", type=int, default=0)
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch_size", type=int, default=8)
@@ -51,7 +51,7 @@ def main() -> None:
     args = parse_args()
     spec = resolve(args.model)
     window = args.window or spec.window_words
-    overlap = args.overlap or spec.overlap_words
+    overlap = spec.overlap_words if args.overlap is None else args.overlap
     max_length = args.max_length or spec.max_length
     output_dir = args.output_dir or Path("outputs") / spec.key
 
@@ -80,6 +80,8 @@ def main() -> None:
         for split, chunks in chunked.items()
     }
 
+    # Before the model is built, or the new classification head ignores --seed.
+    set_seed(args.seed)
     model = PretrainedClassifier(spec, num_labels=NUM_LABELS)
     if args.gradient_checkpointing:
         model.gradient_checkpointing_enable()

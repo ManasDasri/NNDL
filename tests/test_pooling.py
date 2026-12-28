@@ -107,6 +107,16 @@ def test_top_k_handles_documents_shorter_than_k() -> None:
     assert abs(doc_prob[0, INSURANCE] - 0.4) < 1e-6, "k falls back to the chunk count"
 
 
+def test_documents_do_not_count_shared_text_twice() -> None:
+    chunks = [
+        Chunk(doc_id="d", index=i, char_start=a, char_end=b, text="x", labels=())
+        for i, (a, b) in enumerate([(0, 300), (200, 500)])
+    ]
+    probs = np.full((2, NUM_LABELS), 0.6, dtype=np.float32)
+    _, _, doc_prob = pool_to_documents(chunks, probs, method="noisy_or")
+    assert np.allclose(doc_prob, 0.6, atol=1e-4), "one clause read twice, not 0.84"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for test in tests:

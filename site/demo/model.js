@@ -105,10 +105,22 @@ export function chunk(text, window, overlap) {
   return chunks;
 }
 
-function pool(column, method) {
+// pooling.suppress_overlaps: windows share text, so one clause can fire twice.
+function suppressOverlaps(column, chunks) {
+  const kept = column.map(() => 0), free = column.map(() => true);
+  const order = column.map((_, i) => i).sort((a, b) => column[b] - column[a]);
+  for (const i of order) {
+    if (!free[i]) continue;
+    kept[i] = column[i];
+    chunks.forEach((c, j) => { if (c.start < chunks[i].end && c.end > chunks[i].start) free[j] = false; });
+  }
+  return kept;
+}
+
+function pool(column, method, chunks) {
   if (method === "max") return Math.max(...column);
   let logSum = 0; // noisy-OR: 1 - prod(1 - p)
-  for (const p of column) logSum += Math.log1p(-Math.min(Math.max(p, EPS), 1 - EPS));
+  for (const p of suppressOverlaps(column, chunks)) logSum += Math.log1p(-Math.min(Math.max(p, EPS), 1 - EPS));
   return 1 - Math.exp(logSum);
 }
 
@@ -116,7 +128,7 @@ export function predict(model, text) {
   const { chunking, labels, pooling, contract_thresholds } = model.config;
   const chunks = chunk(text, chunking.window, chunking.overlap);
   const probs = chunks.map(c => forward(model, encode(model, c.text, chunking.max_tokens)).probs);
-  const scores = labels.map((_, l) => (chunks.length ? pool(probs.map(p => p[l]), pooling) : 0));
+  const scores = labels.map((_, l) => (chunks.length ? pool(probs.map(p => p[l]), pooling, chunks) : 0));
   return {
     chunks, probs, scores,
     predicted: labels.map((_, l) => scores[l] >= contract_thresholds[l]),
