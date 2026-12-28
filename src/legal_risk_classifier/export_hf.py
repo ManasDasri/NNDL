@@ -158,7 +158,7 @@ def render_card(summary: dict, run_dir: Path, repo_id: str | None) -> str:
         "  exceed a 512-token context and 70% exceed 4,096.",
         "- A window takes a label when it meaningfully overlaps an annotated clause span.",
         "- Loss is BCE weighted by each label's negative-to-positive ratio, which runs 22x to",
-        "  68x. 85% of windows carry no label at all, so an unweighted loss collapses to",
+        "  69x. 85% of windows carry no label at all, so an unweighted loss collapses to",
         "  predicting nothing.",
         "- Splits are assigned per contract, never per window.",
         "",
