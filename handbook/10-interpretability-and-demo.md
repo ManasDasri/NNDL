@@ -55,7 +55,7 @@ It is keying on the shared word **"liability"** rather than on capping language
 like *"in no event shall"* or *"shall not exceed"*.
 
 That is a concrete, actionable lead on the per-class results — a candidate
-explanation for why Cap on Liability sits at 0.745 despite being one of the most
+explanation for why Cap on Liability sits at 0.746 despite being one of the most
 frequent labels — rather than a guess. This is what interpretability is *for*:
 not decoration, but debugging.
 
@@ -99,16 +99,16 @@ contract thresholds, so its verdicts did not match the browser demo.
 ### One interface decision worth understanding
 
 The score panel shows **each label's own contract-level threshold** beside its
-score. With the published CNN's thresholds (scores illustrative):
+score. With the demo CNN's thresholds (scores illustrative):
 
 ```
-Cap on Liability            ·  thr 0.82     0.700
+Cap on Liability            ·  thr 0.39     0.350
 Non-Compete                 ·  thr 0.75     0.600
-Termination for Convenience ✓  thr 0.42     0.450
-Insurance                   ✓  thr 0.09     0.150
+Termination for Convenience ✓  thr 0.74     0.780
+Insurance                   ✓  thr 0.26     0.300
 ```
 
-Look at rows 2 and 4. Insurance is **flagged at 0.150** while Non-Compete is
+Look at rows 2 and 4. Insurance is **flagged at 0.300** while Non-Compete is
 **not flagged at 0.600**. Without the threshold visible, that reads as an
 obvious bug — and someone would "fix" it by forcing a single cutoff, undoing the
 tuning from [chapter 9](09-evaluation.md#thresholds).

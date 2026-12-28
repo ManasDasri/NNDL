@@ -58,7 +58,7 @@ Every term this handbook uses, in one line each.
 
 **Pooling** — reducing many values to fewer. Inside the CNN, *max-over-time* keeps a filter's strongest response across positions. Across a document, *noisy-OR* combines every window's probability as independent evidence.
 
-**Noisy-OR** — combining independent evidence as `1 − Π(1 − pᵢ)`. Two windows at 0.80 and 0.79 give 0.958, which max cannot express.
+**Noisy-OR** — combining independent evidence as `1 − Π(1 − pᵢ)`. Two windows at 0.80 and 0.79 give 0.958, which max cannot express. Windows that share text count once.
 
 **pos_weight** — multiplier making positive examples count more in the loss. Ours run 23×–66×.
 
@@ -74,7 +74,7 @@ Every term this handbook uses, in one line each.
 
 **Support** — how many true positives of a label exist in the evaluation set. Context for how much to trust a score.
 
-**Threshold** — the cutoff converting a probability to yes/no. Tuned per label here, 0.22–0.83.
+**Threshold** — the cutoff converting a probability to yes/no. Tuned per label here, 0.29–0.73 for the demo's CNN.
 
 **Token** — the unit a model reads. Roughly a word, sometimes a word fragment. Legal English runs ~1.45 tokens per word.
 

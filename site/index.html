@@ -46,7 +46,7 @@ decisions rather than choosing one label.</p>
 <h2>What the model does</h2>
 <ol>
   <li><b>Reads the data.</b> CUAD v1 is 510 real contracts in which lawyers marked where each
-      clause appears. 358 contracts are used for training, 76 for tuning, and 76 are held back
+      clause appears. 368 contracts are used for training, 73 for tuning, and 69 are held back
       for the final test.</li>
   <li><b>Cuts each contract into windows.</b> The median contract is 5,039 words, far more than a
       model can read at once, so each contract is cut into overlapping windows of 300 words
@@ -59,7 +59,8 @@ decisions rather than choosing one label.</p>
   <li><b>Picks a cutoff per clause type.</b> Each clause type gets its own yes/no threshold,
       chosen on the tuning contracts and never on the test contracts.</li>
   <li><b>Combines windows into one answer per contract.</b> Every window counts as a separate
-      piece of evidence, using a rule called noisy-OR (explained below).</li>
+      piece of evidence, except that windows sharing text count once, using a rule called noisy-OR
+      (explained below).</li>
 </ol>
 
 <h2>The models</h2>
@@ -76,60 +77,60 @@ decisions rather than choosing one label.</p>
 were pretrained on. BERT and Longformer differ mainly in how much text they read at once.</p>
 
 <h2>Results</h2>
-<p>All scores are on the 76 test contracts, which no model saw during training or tuning.
+<p>All scores are on the 69 test contracts, which no model saw during training or tuning.
 <b>F1</b> balances missed clauses against false alarms. <b>AP</b> (average precision) measures how
 well the model ranks real clauses above false ones. Both run from 0 to 1, higher is better.</p>
 <div class="scroll">
 <table>
   <tr><th>Model</th><th class="n">Contract F1</th><th class="n">Contract AP</th><th class="n">Window F1</th><th>Runs</th></tr>
-  <tr><td>TextCNN</td><td class="n">0.834</td><td class="n">0.898</td><td class="n">0.658</td><td>3</td></tr>
-  <tr><td>BERT</td><td class="n">0.861</td><td class="n">0.917</td><td class="n">0.697</td><td>3</td></tr>
-  <tr><td><b>Legal-BERT</b></td><td class="n"><b>0.883</b></td><td class="n"><b>0.928</b></td><td class="n"><b>0.744</b></td><td>3</td></tr>
-  <tr><td>Longformer</td><td class="n">0.831</td><td class="n">0.886</td><td class="n">0.743*</td><td>2</td></tr>
+  <tr><td>TextCNN</td><td class="n">0.831</td><td class="n">0.899</td><td class="n">0.642</td><td>3</td></tr>
+  <tr><td>BERT</td><td class="n">0.870</td><td class="n">0.918</td><td class="n">0.701</td><td>3</td></tr>
+  <tr><td><b>Legal-BERT</b></td><td class="n"><b>0.900</b></td><td class="n"><b>0.947</b></td><td class="n"><b>0.726</b></td><td>3</td></tr>
+  <tr><td>Longformer</td><td class="n">0.879</td><td class="n">0.906</td><td class="n">0.778*</td><td>1</td></tr>
 </table>
 </div>
-<p class="small">Each score is the average over several training runs with different random seeds.
+<p class="small">Each score is the average over three training runs with different random seeds, except
+Longformer, which has one.
 <b>Contract</b> scores ask whether the clause was found anywhere in the contract.
 <b>Window</b> scores ask whether it was spotted in a single window. *Longformer's windows are nine
-times larger, so its window score is not comparable with the others. Training the same model twice
-changes F1 by up to about &plusmn;0.03, which is why every model was trained more than once.</p>
+times larger, so its window score is not comparable with the others. Training the same model again
+changes its F1 by a few hundredths, so small gaps in this table mean little.</p>
 
 <h3>Question 1: does pretraining on legal text help?</h3>
-<p><b>Yes.</b> Over three runs each, Legal-BERT beat BERT by 0.047 window F1 (0.744 against 0.697),
-and its worst run beat BERT's best. It also ranked real clauses better (window AP 0.805 against
-0.750) and varied less from run to run. At contract level the gap is smaller (0.883 against 0.861)
-and the runs overlap.</p>
+<p><b>Yes, but mostly on one clause type.</b> Legal-BERT is better at ranking real clauses above
+false ones: all three of its runs beat all three BERT runs on AP, both per window (0.788 against
+0.735) and per contract (0.947 against 0.918). Its F1 is higher on average too, but the runs
+overlap.</p>
 <div class="scroll">
 <table>
-  <tr><th>Clause type (window F1, average of 3 runs)</th><th class="n">BERT</th><th class="n">Legal-BERT</th><th class="n">Gain</th></tr>
-  <tr><td>Termination for Convenience</td><td class="n">0.586</td><td class="n">0.693</td><td class="n"><b>+0.107</b></td></tr>
-  <tr><td>Cap on Liability</td><td class="n">0.740</td><td class="n">0.817</td><td class="n"><b>+0.077</b></td></tr>
-  <tr><td>License Grant</td><td class="n">0.741</td><td class="n">0.797</td><td class="n"><b>+0.056</b></td></tr>
-  <tr><td>Non-Compete</td><td class="n">0.547</td><td class="n">0.580</td><td class="n">+0.033</td></tr>
-  <tr><td>Audit Rights</td><td class="n">0.716</td><td class="n">0.734</td><td class="n">+0.018</td></tr>
-  <tr><td>Insurance</td><td class="n">0.854</td><td class="n">0.847</td><td class="n">&minus;0.007</td></tr>
+  <tr><th>Clause type (window F1, average of 3 runs)</th><th class="n">BERT</th><th class="n">Legal-BERT</th><th class="n">Difference</th></tr>
+  <tr><td>Termination for Convenience</td><td class="n">0.511</td><td class="n">0.730</td><td class="n"><b>+0.219</b></td></tr>
+  <tr><td>License Grant</td><td class="n">0.778</td><td class="n">0.788</td><td class="n">+0.010</td></tr>
+  <tr><td>Insurance</td><td class="n">0.865</td><td class="n">0.855</td><td class="n">&minus;0.011</td></tr>
+  <tr><td>Non-Compete</td><td class="n">0.547</td><td class="n">0.535</td><td class="n">&minus;0.012</td></tr>
+  <tr><td>Audit Rights</td><td class="n">0.733</td><td class="n">0.719</td><td class="n">&minus;0.014</td></tr>
+  <tr><td>Cap on Liability</td><td class="n">0.770</td><td class="n">0.730</td><td class="n">&minus;0.041</td></tr>
 </table>
 </div>
-<p>This is the pattern we predicted. The gain is largest on clause types written in legal phrasing,
-and there is none on Insurance, whose wording ("shall maintain insurance") is ordinary English.</p>
-<p class="small">Our first comparison trained each model only once and found no difference. One
-unusually low Legal-BERT run decided that result, which is why we retrained each model with
-three different seeds.</p>
+<p>Termination for Convenience is far easier for Legal-BERT to find, in every run. On the other five
+there is no clear difference. We had predicted gains on every clause type written in legal phrasing,
+so the prediction only partly holds.</p>
+<p class="small">An earlier set of runs also showed gains on Cap on Liability and License Grant. After we
+fixed problems in our data split and scoring and retrained every model, those did not repeat.</p>
 
 <h3>Question 2: does reading more of the contract at once help?</h3>
-<p><b>No.</b> Longformer reads 2,600 words per window against BERT's 300, yet over two runs it scored
-0.831 contract F1: below every BERT and Legal-BERT run, and level with the much smaller CNN.</p>
-<p>Two reasons. These clauses can usually be recognised from their own sentence, so extra
-surrounding text adds little. And bigger windows mean fewer, vaguer training examples: 1,380
-windows against BERT's 13,829, each saying only that a clause is somewhere in 2,600 words.</p>
-<p>Longformer was given up to ten passes over the data where BERT had three. Both runs stopped
-improving after pass 7, so the result is not from cutting training short. Its validation F1 after
-each pass:</p>
+<p><b>No clear benefit.</b> Longformer reads 2,600 words per window against BERT's 300. In one run it
+scored 0.879 contract F1. BERT's three runs range from 0.843 to 0.897, and every Legal-BERT run
+scored higher.</p>
+<p>These clauses can usually be recognised from their own sentence, so extra surrounding text may add
+little. Bigger windows also mean fewer, vaguer training examples: 1,409 windows against BERT's
+14,106, each saying only that a clause is somewhere in 2,600 words.</p>
+<p>Longformer was given ten passes over the data where BERT had three. Its best pass was the last, so
+more training might still improve it. Its validation F1 after each pass:</p>
 <div class="scroll">
 <table>
-  <tr><th>Pass</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th><th class="n">9</th></tr>
-  <tr><td>Run 1</td><td class="n">0.301</td><td class="n">0.403</td><td class="n">0.589</td><td class="n">0.535</td><td class="n">0.662</td><td class="n">0.649</td><td class="n"><b>0.700</b></td><td class="n">0.685</td><td class="n">0.661</td></tr>
-  <tr><td>Run 2</td><td class="n">0.102</td><td class="n">0.366</td><td class="n">0.448</td><td class="n">0.549</td><td class="n">0.563</td><td class="n">0.649</td><td class="n"><b>0.692</b></td><td class="n">0.680</td><td class="n">0.682</td></tr>
+  <tr><th>Pass</th><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th><th class="n">5</th><th class="n">6</th><th class="n">7</th><th class="n">8</th><th class="n">9</th><th class="n">10</th></tr>
+  <tr><td>F1</td><td class="n">0.376</td><td class="n">0.479</td><td class="n">0.555</td><td class="n">0.714</td><td class="n">0.724</td><td class="n">0.722</td><td class="n">0.750</td><td class="n">0.727</td><td class="n">0.756</td><td class="n"><b>0.771</b></td></tr>
 </table>
 </div>
 
@@ -147,15 +148,17 @@ witness is wrong:</p>
   <tr><td>0.80 and 0.02</td><td class="n">0.800</td><td class="n">0.804</td></tr>
 </table>
 </div>
-<p>Measured on the CNN's predictions, noisy-OR scored 0.846 F1 and 0.904 AP against 0.840 and 0.899
+<p>Neighbouring windows share 100 words, so the same clause can appear in both. That is one witness,
+not two, so of any windows that overlap only the strongest counts.</p>
+<p>Averaged over the three CNN runs, noisy-OR scored 0.831 F1 and 0.899 AP against 0.828 and 0.895
 for the highest-window rule. That difference is within the noise, so it is not claimed as a win.
-Noisy-OR is used because it counts all the evidence and was never worse. Simply averaging the
-windows was far worse, at 0.511 F1.</p>
+Noisy-OR is used because it counts all the evidence. Simply averaging the windows was far worse,
+at 0.505 F1.</p>
 
 <h2>Limits</h2>
 <ul>
-  <li>Trained on 358 contracts. The rarest clause types are the weakest.</li>
-  <li>BERT, Legal-BERT and the CNN were trained three times each, Longformer twice.</li>
+  <li>Trained on 368 contracts. The rarest clause types are the weakest.</li>
+  <li>BERT, Legal-BERT and the CNN were trained three times each, Longformer once.</li>
   <li>Longformer ran on a free T4 GPU with one window at a time; a larger GPU, or a long-context
       model pretrained on legal text, would be a fairer test of long context.</li>
   <li>CUAD is US commercial contracts. Other kinds of contract are untested.</li>

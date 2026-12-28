@@ -102,7 +102,7 @@ def _calibrate_pooling(chunks, probs, requested: str) -> tuple[str, dict]:
     for method in candidates:
         for params in POOLING_GRID.get(method, [{}]):
             _, true, pooled = pool_to_documents(chunks, probs, method=method, **params)
-            # Selected on average precision, not F1. With only 76 validation
+            # Selected on average precision, not F1. With only 73 validation
             # documents, F1 differences between rules sit inside run-to-run
             # noise and selecting on it overfits: it picks the rule that best
             # suits this particular split's thresholds, which then scores worst

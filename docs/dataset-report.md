@@ -105,9 +105,9 @@ would be scored as held out.
 
 | Split | Documents | Cap on Liability | Non-Compete | License Grant | Audit Rights | Termination for Convenience | Insurance |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| train | 358 | 53% | 23% | 49% | 40% | 37% | 31% |
-| val | 76 | 53% | 20% | 47% | 49% | 26% | 33% |
-| test | 76 | 58% | 28% | 57% | 45% | 38% | 38% |
+| train | 368 | 53% | 23% | 49% | 39% | 37% | 30% |
+| val | 73 | 52% | 19% | 48% | 49% | 27% | 34% |
+| test | 69 | 62% | 30% | 59% | 48% | 41% | 42% |
 
 ![Per-label document rate by split](figures/split_balance.png)
 

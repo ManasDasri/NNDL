@@ -175,7 +175,7 @@ Compare that to the old behaviour, which would have marked every window of all
 
 ## Step 3 — Split by document (`splits.py`)
 
-358 train / 76 validation / 76 test.
+368 train / 73 validation / 69 test.
 
 ### Why per document and never per window
 
@@ -187,10 +187,16 @@ would be testing on text the model already memorised, and your score would be
 inflated nonsense.
 
 Splitting by whole contract means every window of a contract lands on the same
-side. No shared text across the boundary.
+side.
+
+That is not quite enough, because CUAD contains near-copies of the same contract
+under different names. One test contract was word for word a training contract. Any
+validation or test contract that shares at least half of its 8-word phrases with a
+contract in another split now moves to training (measured against the shorter of
+the two). Ten did, which is why the split is not a round 70/15/15.
 
 The assignment is **written to disk** (`data/processed/splits.json`) so every
-model in the comparison is scored on exactly the same 76 test contracts. If
+model in the comparison is scored on exactly the same 69 test contracts. If
 splits were recomputed per run, model differences and split differences would be
 indistinguishable.
 
@@ -223,7 +229,7 @@ data/processed/splits.json       ← which contract is train/val/test
 
 ## Tests
 
-`python tests/test_data_pipeline.py` — 12 checks, no pytest and no torch needed.
+`python tests/test_data_pipeline.py` — 13 checks, no pytest and no torch needed.
 Notably: a whole question is not a category; a clause must not label windows that
 do not contain it; overlap recovers boundary-straddling clauses; splits are
 seeded and no document appears twice.

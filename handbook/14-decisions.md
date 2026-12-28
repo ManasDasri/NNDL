@@ -28,8 +28,9 @@ Every design choice, what we rejected, and why. One page, for when someone asks
 | Decision | Alternative rejected | Why |
 |---|---|---|
 | Split by **document** | Split by window | Windows overlap by 100 words — a random split puts near-duplicate text on both sides. Pure leakage. |
+| Move **near-copies** of held-out contracts to train | Leave them; drop them | One test contract was word for word a training contract. Moving keeps the data and makes the test honest. |
 | **Persist** the assignment to disk | Recompute per run | Every model must be scored on the identical test set, or model differences and split differences are indistinguishable. |
-| 70/15/15 | 80/10/10 | 76 test contracts is already small for per-class metrics on rare labels. |
+| 70/15/15 | 80/10/10 | 69 test contracts (after moving near-copies) is already small for per-class metrics on rare labels. |
 
 ## Models
 
@@ -54,18 +55,18 @@ Every design choice, what we rejected, and why. One page, for when someone asks
 | Weights from **train split only** | Whole corpus | Corpus-wide statistics leak test information. |
 | Vocabulary from **train split only** | Whole corpus | Same reason. |
 | Early stop on validation macro F1 | Fixed epochs; stop on loss | Loss can improve while the metric you care about degrades. |
-| Accept ±0.03 non-determinism | Force deterministic kernels | Determinism costs significant speed. Better to **measure and report** the variance. |
+| Accept GPU non-determinism | Force deterministic kernels | Determinism costs significant speed. Better to **measure and report** the variance. |
 
 ## Evaluation
 
 | Decision | Alternative rejected | Why |
 |---|---|---|
 | **Never report accuracy** | Report it alongside | An all-negative model scores >95%. It would be flattering and meaningless. |
-| Per-label thresholds tuned on **validation** | Fixed 0.5 | Each label has its own positive rate. Ours span 0.22–0.83. |
+| Per-label thresholds tuned on **validation** | Fixed 0.5 | Each label has its own positive rate. Ours span 0.29–0.73. |
 | Report **both** window and document level | Pick one | They answer different questions. Quoting one misrepresents the system. |
-| **Noisy-OR** pooling | Max; mean; top-k; learned | Max cannot distinguish 0.80+0.79 from 0.80 alone — it discards corroboration. Noisy-OR combines independent evidence, leads on AP (0.904 vs 0.899), and is never worse than max. Mean is decisively bad (0.511). |
-| Automatic rule selection **rejected** | Pick the rule on validation | Overfits at 76 documents: selects the worst serious rule on F1, a mediocre one on AP. Flag kept with a warning. |
-| Learned aggregator **rejected as default** | Learn the combination | Can represent max, top-k and noisy-OR, yet loses (0.838 vs 0.846) even fitted on 358 documents. Kept as a documented experiment. |
+| **Noisy-OR** pooling | Max; mean; top-k; learned | Max cannot distinguish 0.80+0.79 from 0.80 alone — it discards corroboration. Noisy-OR combines independent evidence, counting windows that share text once, and has the best average AP (0.899 vs 0.895). Mean is decisively bad (0.505). |
+| Automatic rule selection **rejected** | Pick the rule on validation | Overfits at 73 documents: scores below the fixed default whichever metric it selects on. Flag kept with a warning. |
+| Learned aggregator **rejected as default** | Learn the combination | Can represent max, top-k and noisy-OR, yet lost (0.833–0.843 vs 0.846, before the overlap fix) even fitted on 358 documents. Kept as a documented experiment. |
 | Document thresholds tuned **separately**, on validation | Reuse window thresholds; tune on test | A pooled score is systematically higher than a window score. Tuning on test is leakage — it cost us 0.067 of fake score ([ch 9](09-evaluation.md#the-leak-we-caught)). |
 | Report **average precision** too | F1 only | Threshold-free, so it is the stable number when thresholds are in question. |
 | **Generate** the comparison table | Write it by hand | No number reaches the write-up by being copied. |
@@ -76,7 +77,7 @@ Every design choice, what we rejected, and why. One page, for when someone asks
 |---|---|---|
 | CNN **filter attribution** | Attention heatmaps only | A convolution's receptive field is uncontested; attention as explanation is disputed. Attribution returns a literal phrase. |
 | Demo reuses the **evaluation runtime** | Separate inference path | A demo that chunks or pools differently shows numbers that do not match the report — worse than no demo. The one port, to JavaScript, is checked against Python. |
-| Show the **threshold** next to each score | Score alone | Otherwise a 0.15 flag beside an unflagged 0.60 looks like a bug, and someone "fixes" it. |
+| Show the **threshold** next to each score | Score alone | Otherwise a 0.30 flag beside an unflagged 0.60 looks like a bug, and someone "fixes" it. |
 | Embed contracts the model gets **wrong** | Only successes | A page of only successes is a page nobody believes. |
 | **GitHub Pages, `site/` only** | Pages from the repo root; a Hugging Face Space | The root published the whole README under the personal domain ([ch 11](11-deployment.md)); publishing only `site/` exposes the results page and demo and nothing else. |
 | Demo runs **in the browser** | A Gradio Space | Free Gradio Spaces now need a paid plan. The CNN is 8 MB as float16, so the browser runs it with no server, for free, and nothing pasted leaves the page. |
@@ -90,7 +91,7 @@ Every design choice, what we rejected, and why. One page, for when someone asks
 | Plain CLIs; notebooks call them | Logic in notebooks | Notebooks cannot drift from the code, and results do not depend on cell order. |
 | Script-style tests, no pytest | pytest | Two suites run with **zero dependencies installed**. `python tests/x.py` works anywhere. |
 | Tests encode **reasoning** | Test only outputs | `test_mean_pooling_buries_that_same_positive` means the default cannot be silently reversed. |
-| Data layer is **standard library only** | Import numpy freely | Preparing data and running its 21 tests needs nothing installed. |
+| Data layer is **standard library only** | Import numpy freely | Preparing data and running its 22 tests needs nothing installed. |
 
 ---
 

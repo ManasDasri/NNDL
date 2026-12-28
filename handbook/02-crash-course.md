@@ -60,7 +60,7 @@ does it for a course project. Instead:
 2. **Fine-tuning** — you take that model and train it a bit more on *your* small labelled dataset for *your* specific task. Cheap, minutes to hours.
 
 We fine-tune. "BERT" in this project means "the published BERT weights, then
-trained further on our 358 contracts".
+trained further on our 368 contracts".
 
 ## Multi-class versus multi-label
 
@@ -129,17 +129,17 @@ probabilities cluster low. A 0.5 cutoff throws away correct-but-cautious
 predictions.
 
 We therefore **tune a separate threshold per label**, choosing whichever value
-maximises F1. Our thresholds range from **0.22 to 0.83** — wildly different from
-each other and from 0.5. [Chapter 9](09-evaluation.md#thresholds) covers the one
+maximises F1. Our thresholds range from **0.29 to 0.73** for the demo's CNN, so
+no single cutoff suits them all. [Chapter 9](09-evaluation.md#thresholds) covers the one
 rule that makes this legitimate rather than cheating.
 
 ## Train, validation, test
 
 Three separate piles of data:
 
-- **Train** (358 contracts) — the model learns from these.
-- **Validation** (76) — used to make decisions *about* the model: when to stop training, what thresholds to use.
-- **Test** (76) — touched only once, at the very end, to report a number.
+- **Train** (368 contracts) — the model learns from these.
+- **Validation** (73) — used to make decisions *about* the model: when to stop training, what thresholds to use.
+- **Test** (69) — touched only once, at the very end, to report a number.
 
 The rule: **never make a decision using the test set.** If you tune anything on
 test, your reported score is optimistic and nobody can reproduce it on new data.

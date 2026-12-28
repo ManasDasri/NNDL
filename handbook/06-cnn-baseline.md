@@ -71,12 +71,12 @@ standard TextCNN.
 
 **Dropout** randomly zeroes half the features during training. It stops the
 model leaning on any single filter and is the main defence against memorising
-358 contracts.
+368 contracts.
 
 ## The vocabulary
 
 The CNN has no pretrained vocabulary, so we build one: every word appearing at
-least twice in the training split. **30,968 words.**
+least twice in the training split. **31,337 words.**
 
 > Built from the **training split only**. Building it over the whole corpus
 > would let test-set vocabulary influence training — a subtle leak, and an easy
@@ -90,45 +90,46 @@ contract.
 
 This is the part people skip, and it is the most important.
 
-Without a floor, a score is uninterpretable. Is 0.663 good? Compared to what?
+Without a floor, a score is uninterpretable. Is 0.642 good? Compared to what?
 
-The CNN answers that. It is **4 million parameters learned from 358 contracts**.
+The CNN answers that. It is **4 million parameters learned from 368 contracts**.
 If BERT — 110 million parameters pretrained on 3.3 billion words — cannot
 clearly beat it, then the pretraining is not earning its cost on this task, and
 that is a finding worth reporting rather than hiding.
 
 It also gave us the first proof the rebuilt data pipeline works. The old
 pipeline produced no labels, so *no* architecture could have scored above zero.
-The CNN reaching 0.663 is the label fix, measured.
+The CNN reaching 0.642 is the label fix, measured.
 
 ## Results
 
-Test split: 3,314 windows from 76 unseen contracts.
+Test split: 3,192 windows from 69 unseen contracts, mean of three seeds.
 
 | Label | Precision | Recall | F1 | Support |
 |---|---:|---:|---:|---:|
-| Insurance | 0.877 | 0.814 | **0.844** | 70 |
-| License Grant | 0.806 | 0.767 | **0.786** | 146 |
-| Cap on Liability | 0.760 | 0.731 | **0.745** | 104 |
-| Audit Rights | 0.651 | 0.793 | **0.715** | 87 |
-| Termination for Convenience | 0.491 | 0.540 | **0.514** | 50 |
-| Non-Compete | 0.400 | 0.351 | **0.374** | 57 |
+| Insurance | 0.768 | 0.876 | **0.818** | 70 |
+| License Grant | 0.698 | 0.810 | **0.749** | 135 |
+| Cap on Liability | 0.727 | 0.768 | **0.746** | 102 |
+| Audit Rights | 0.604 | 0.814 | **0.693** | 86 |
+| Termination for Convenience | 0.534 | 0.569 | **0.549** | 48 |
+| Non-Compete | 0.535 | 0.234 | **0.298** | 57 |
 
-**Macro F1 0.663** at window level, **0.840** at document level.
+**Macro F1 0.642** at window level, **0.831** at document level.
 
-The pattern is hard to miss: **the strongest labels are the most frequent
-ones.** Non-Compete is both the rarest (1.5% of windows) and the weakest.
-Rarity and difficulty track each other almost exactly, which tells you the
-bottleneck is data volume, not architecture.
+The two rarest labels, Non-Compete and Termination for Convenience (1.5% of
+windows each), are the two weakest. [Chapter 12](12-results.md) looks at how far
+rarity explains that.
 
 ## A caveat that applies to every number in this handbook
 
 Two runs of the *identical* command, same seed, same settings, gave **0.633 and
 0.663**.
 
-The cause is floating-point non-determinism on the GPU backend. So:
+There were two causes. The seed was set after the model was built, so the two runs
+started from different weights; that is fixed. And GPU rounding differs slightly
+from run to run, which remains. So:
 
-> **A difference smaller than about ±0.03 macro F1 is not evidence of
+> **A difference smaller than about 0.03 macro F1 is not evidence of
 > anything.**
 
 This matters most for [Problem 1](04-the-two-problems.md). If Legal-BERT beats

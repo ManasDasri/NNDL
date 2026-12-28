@@ -216,14 +216,15 @@ def render_card(summary: dict, run_dir: Path, repo_id: str | None) -> str:
             "```",
             "",
             "Pass one window at a time and combine a contract's windows per label with",
-            "noisy-OR, 1 - prod(1 - p); that is how the document-level figure above is computed.",
+            "noisy-OR, 1 - prod(1 - p), keeping only the strongest of any windows that overlap;",
+            "that is how the document-level figure above is computed.",
         ]
 
     lines += [
         "",
         "## Limitations",
         "",
-        "- Trained on 358 contracts. The rarest label, Non-Compete, appears in around 1.5% of",
+        "- Trained on 368 contracts. The rarest label, Non-Compete, appears in around 1.5% of",
         "  windows and is correspondingly the weakest.",
         "- Run-to-run variance is about ±0.03 macro F1 on identical settings, so small",
         "  differences between checkpoints are not meaningful.",
